@@ -1,0 +1,68 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 21_NotiPreferences (/settings?tab=notifications). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Switch có aria-label "<Loại> – <In-app|Email>" (gạch ngang U+2013). Gạt là lưu ngay (debounce 400ms) → toast.
+# Mỗi case gạt xong đều gạt lại để giữ nguyên thiết lập. Case tác động thực tế tới thông báo / API → README.
+# =====================================================================
+
+cases:
+  - id: "NPF-001"
+    screen: "Cài đặt tài khoản – Thông báo"
+    name: "Ma trận hiển thị đủ 9 × 2"
+    expected: "9 dòng loại thông báo; cột In-app / Email; ô BOARD_INVITED × Email hiện \"Not available\""
+    role: "user"
+    tags: ["smoke", "account", "notification-prefs", "ui"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=notifications", description: "Mở tab Notifications", capture: true }
+      - { keyword: "expect_visible", target: "settings_notifications.title", description: "Tiêu đề Notification preferences" }
+      - { keyword: "expect_visible", target: "settings_notifications.col_in_app", description: "Cột In-app" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Card assigned to you, In-app)", description: "Card assigned to you" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Card updated, In-app)", description: "Card updated" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Card status changed, In-app)", description: "Card status changed" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Mentioned in a comment, In-app)", description: "Mentioned in a comment" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Invited to a board, In-app)", description: "Invited to a board" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Invitation accepted, In-app)", description: "Invitation accepted" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Board role changed, In-app)", description: "Board role changed" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Card due soon, In-app)", description: "Card due soon" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Card overdue, In-app)", description: "Card overdue" }
+      - { keyword: "expect_visible", target: "settings_notifications.toggle(Mentioned in a comment, Email)", description: "Cột Email có switch" }
+      - { keyword: "expect_count", target: "settings_notifications.rows", value: "9", description: "Đúng 9 dòng" }
+      - { keyword: "expect_count", target: "settings_notifications.toggles", value: "17", description: "17 switch (9 In-app + 8 Email)" }
+      - { keyword: "expect_visible", target: "settings_notifications.not_available", description: "Invited to a board × Email: Not available", capture: true }
+
+  - id: "NPF-003"
+    screen: "Cài đặt tài khoản – Thông báo"
+    name: "Gạt switch lưu ngay"
+    expected: "Gạt In-app Card updated → toast \"Notification preferences saved\"; reload giữ trạng thái; gạt lại"
+    role: "user"
+    tags: ["smoke", "account", "notification-prefs"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=notifications", description: "Mở tab Notifications" }
+      - { keyword: "js", target: "settings_notifications.toggle(Card updated, In-app)", value: 'sessionStorage.setItem("e2e_sw", el.getAttribute("aria-checked"))', description: "Ghi nhớ trạng thái" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card updated, In-app)", description: "Gạt switch" }
+      - { keyword: "expect_visible", target: "toast.by_text(Notification preferences saved)", description: "Toast đã lưu", capture: true }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "js", target: "settings_notifications.toggle(Card updated, In-app)", value: 'if (el.getAttribute("aria-checked") === sessionStorage.getItem("e2e_sw")) throw new Error("Trạng thái không đổi sau reload")', description: "Sau reload trạng thái đã đổi" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card updated, In-app)", description: "Gạt lại" }
+      - { keyword: "expect_visible", target: "toast.by_text(Notification preferences saved)", description: "Đã khôi phục", capture: true }
+      - { keyword: "js", target: "settings_notifications.toggle(Card updated, In-app)", value: 'if (el.getAttribute("aria-checked") !== sessionStorage.getItem("e2e_sw")) throw new Error("Chưa về trạng thái cũ")', description: "Về trạng thái ban đầu" }
+
+  - id: "NPF-008"
+    screen: "Cài đặt tài khoản – Thông báo"
+    name: "Gạt nhanh nhiều switch"
+    expected: "Gạt 3 switch liên tiếp → sau reload cả 3 đều đổi (không race); gạt lại để khôi phục"
+    role: "user"
+    tags: ["account", "notification-prefs"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=notifications", description: "Mở tab Notifications" }
+      - { keyword: "js", value: 'const q = l => document.querySelector("main [role=switch][aria-label=\"" + l + "\"]"); sessionStorage.setItem("e2e_sw3", ["Card assigned to you – In-app", "Card status changed – In-app", "Card due soon – Email"].map(l => q(l).getAttribute("aria-checked")).join(","))', description: "Ghi nhớ 3 trạng thái" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card assigned to you, In-app)", description: "Gạt 1" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card status changed, In-app)", description: "Gạt 2" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card due soon, Email)", description: "Gạt 3" }
+      - { keyword: "expect_visible", target: "toast.by_text(Notification preferences saved)", description: "Toast đã lưu", capture: true }
+      - { keyword: "wait", value: "1000", description: "Chờ lưu xong" }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "js", value: 'const q = l => document.querySelector("main [role=switch][aria-label=\"" + l + "\"]"); const was = sessionStorage.getItem("e2e_sw3").split(","); const now = ["Card assigned to you – In-app", "Card status changed – In-app", "Card due soon – Email"].map(l => q(l).getAttribute("aria-checked")); const same = now.filter((v, i) => v === was[i]); if (same.length) throw new Error(same.length + " switch không đổi: " + now.join(","))', description: "Cả 3 đã đổi" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card assigned to you, In-app)", description: "Khôi phục 1" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card status changed, In-app)", description: "Khôi phục 2" }
+      - { keyword: "click", target: "settings_notifications.toggle(Card due soon, Email)", description: "Khôi phục 3" }
+      - { keyword: "expect_visible", target: "toast.by_text(Notification preferences saved)", description: "Đã khôi phục", capture: true }

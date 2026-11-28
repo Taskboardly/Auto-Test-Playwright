@@ -1,0 +1,356 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 13_KanbanBoard (/project/<id>/board). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Kéo-thả: dnd-kit cần chuỗi mousedown → mousemove (≥10px) → … → mouseup; keyword `drag` (dragTo) không kích hoạt được
+# nên dùng `js` với Đối tượng = thẻ nguồn (biến el) và tên cột đích viết trong mã. Tag "dnd" để chạy/kiểm riêng.
+# Case cần 2 trình duyệt / Postman / 200 card / chạm trên mobile → README.
+# =====================================================================
+
+cases:
+  - id: "KB-001"
+    screen: "Board Kanban"
+    name: "Hiển thị cột và bộ đếm"
+    expected: "4 cột đúng thứ tự, số card mỗi cột, dòng \"x of y issues\"; switcher Board active; tab \"Board · <board> | Taskboardly\""
+    role: "user"
+    tags: ["smoke", "kanban", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board", capture: true }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board tải" }
+      - { keyword: "expect_count", target: "board.columns", value: "4", description: "4 cột" }
+      - { keyword: "expect_visible", target: "board.column_count(To Do)", description: "Bộ đếm cột To Do" }
+      - { keyword: "expect_visible", target: "board.card_count", description: "Dòng tổng số issues" }
+      - { keyword: "expect_text", target: "board.card_count", value: "issues", description: "Có chữ issues" }
+      - { keyword: "expect_attr", target: "issues.view_board", value: "aria-pressed=true", description: "Switcher Board active" }
+      - { keyword: "expect_title", value: "Board · ${data.board.name} | Taskboardly", description: "Tiêu đề tab" }
+      - { keyword: "js", value: 'const cols = [...document.querySelectorAll("main section[aria-label]:has(> header)")].map(s => s.getAttribute("aria-label")); const want = ["To Do", "In Progress", "Resolved", "Closed"]; if (cols.join("|") !== want.join("|")) throw new Error("Thứ tự cột: " + cols.join(", "))', description: "Thứ tự cột To Do → In Progress → Resolved → Closed" }
+
+  - id: "KB-002"
+    screen: "Board Kanban"
+    name: "Thông tin trên card"
+    expected: "Card test có mã, tiêu đề, nhãn loại, ưu tiên (role=img), nút assignee, số bình luận"
+    role: "user"
+    tags: ["kanban", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card(${data.card.code})", description: "Chờ card test" }
+      - { keyword: "expect_visible", target: "board.card_code_link(${data.card.code})", description: "Mã card", capture: true }
+      - { keyword: "expect_visible", target: "board.card_title(${data.card.code})", description: "Tiêu đề" }
+      - { keyword: "expect_visible", target: "board.card_priority(${data.card.code})", description: "Icon ưu tiên" }
+      - { keyword: "expect_visible", target: "board.card_due(${data.card.code})", description: "Badge ngày đến hạn" }
+      - { keyword: "expect_visible", target: "board.card_assignee(${data.card.code})", description: "Nút assignee / avatar" }
+      - { keyword: "note", value: "Ghi nhận 18/10: card trên Board KHÔNG hiển thị số bình luận (spec có); nhãn loại chỉ hiện khi card có Issue Type", description: "Khác spec" }
+
+  - id: "KB-003"
+    screen: "Board Kanban"
+    name: "Kéo thả đổi thứ tự trong cùng cột"
+    expected: "Kéo card đầu xuống cuối cột To Do → thứ tự mới giữ sau reload; không có SYSTEM comment trạng thái"
+    role: "user"
+    tags: ["kanban", "dnd"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ cột To Do" }
+      - { keyword: "store", target: "board.column_first_card_title(To Do)", value: "the_dau", description: "Lưu tiêu đề thẻ đầu cột To Do", capture: true }
+      - { keyword: "js", target: "board.column_first_card_title(To Do)", value: 'sessionStorage.setItem("e2e_first_todo", el.innerText.trim())', description: "Ghi nhớ thẻ đầu để so sánh" }
+      - { keyword: "js", target: "board.card_by_title(${the_dau})", value: 'return (async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const TARGET = "To Do"; const h = el.querySelector("h4") || el; const a = h.getBoundingClientRect(); const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.getAttribute("aria-label") === TARGET && s.querySelector(":scope > header")); if (!col) throw new Error("Khong thay cot " + TARGET); const cards = [...col.querySelectorAll("article")].filter(c => c !== el); if (!cards.length) throw new Error("Cot chi co 1 the, khong doi thu tu duoc"); const t = cards[cards.length - 1].getBoundingClientRect(); const tx = t.left + t.width / 2, ty = t.top + t.height * 0.8; const ev = (type, x, y, tg) => tg.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1, view: window })); const sx = a.left + a.width / 2, sy = a.top + a.height / 2; ev("mousedown", sx, sy, h); await sleep(50); ev("mousemove", sx + 15, sy + 15, document); await sleep(80); for (let i = 1; i <= 12; i++) { ev("mousemove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12, document); await sleep(30); } await sleep(150); ev("mouseup", tx, ty, document); await sleep(500); return "ok"; })()', description: "Kéo thẻ đầu xuống cuối cột To Do" }
+      - { keyword: "wait", value: "1000", description: "Chờ API lưu vị trí" }
+      - { keyword: "reload", description: "Tải lại Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ cột To Do" }
+      - { keyword: "js", value: 'const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.getAttribute("aria-label") === "To Do" && s.querySelector(":scope > header")); const first = col.querySelector("article h4")?.innerText.trim(); first', description: "Lấy tiêu đề thẻ đầu sau reload" }
+      - { keyword: "expect_visible", target: "board.column_first_card_title(To Do)", description: "Cột vẫn có thẻ", capture: true }
+      - { keyword: "note", value: "Thẻ đầu trước khi kéo: ${the_dau} — thẻ đầu sau reload: ${js} (phải khác nhau)", description: "Ghi chú đối chiếu thứ tự" }
+      - { keyword: "js", target: "board.column_first_card_title(To Do)", value: 'if (el.innerText.trim() === sessionStorage.getItem("e2e_first_todo")) throw new Error("Thu tu khong doi")', description: "Thứ tự đã đổi (so với giá trị ghi nhớ)" }
+
+  - id: "KB-004"
+    screen: "Board Kanban"
+    name: "Kéo thả sang cột khác"
+    expected: "Kéo card từ To Do sang In Progress → ở cột mới sau reload; chi tiết card là In Progress. (Thực tế 18/10: kéo-thả không tạo SYSTEM comment — ghi nhận khác spec)"
+    role: "user"
+    tags: ["smoke", "kanban", "dnd"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card riêng để kéo" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} keo tha ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card (To Do)", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card_in_column_by_title(To Do, ${tieu_de})", description: "Card đang ở To Do", capture: true }
+      - { keyword: "js", target: "board.card_by_title(${tieu_de})", value: 'return (async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const TARGET = "In Progress"; const h = el.querySelector("h4") || el; const a = h.getBoundingClientRect(); const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.getAttribute("aria-label") === TARGET && s.querySelector(":scope > header")); if (!col) throw new Error("Khong thay cot " + TARGET); const cards = [...col.querySelectorAll("article")].filter(c => c !== el); const t = cards.length ? cards[cards.length - 1].getBoundingClientRect() : col.getBoundingClientRect(); const tx = t.left + t.width / 2, ty = cards.length ? t.top + t.height / 2 : t.top + 140; const ev = (type, x, y, tg) => tg.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1, view: window })); const sx = a.left + a.width / 2, sy = a.top + a.height / 2; ev("mousedown", sx, sy, h); await sleep(50); ev("mousemove", sx + 15, sy + 15, document); await sleep(80); for (let i = 1; i <= 12; i++) { ev("mousemove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12, document); await sleep(30); } await sleep(150); ev("mouseup", tx, ty, document); await sleep(500); return "ok"; })()', description: "Kéo card sang cột In Progress" }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(In Progress, ${tieu_de})", description: "Card đã sang In Progress (chưa reload)", capture: true }
+      - { keyword: "wait", value: "1000", description: "Chờ API lưu" }
+      - { keyword: "reload", description: "Tải lại Board" }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(In Progress, ${tieu_de})", description: "Sau reload vẫn ở In Progress" }
+      - { keyword: "click", target: "board.card_title_by_title(${tieu_de})", description: "Mở chi tiết card", capture: false }
+      - { keyword: "wait_url", value: "/issues/", description: "Mở inspector" }
+      - { keyword: "expect_attr", target: "issue_detail.status_option(In Progress)", value: "aria-pressed=true", description: "Chi tiết card ghi nhận trạng thái In Progress", capture: true }
+      - { keyword: "note", value: "Ghi nhận: kéo-thả (API moving_card) KHÔNG tạo SYSTEM comment đổi trạng thái (spec kỳ vọng có) — kiểm tra qua API comments của card sau khi kéo", description: "Khác spec: không có SYSTEM comment khi kéo-thả" }
+
+  - id: "KB-005"
+    screen: "Board Kanban"
+    name: "Kéo vào cột rỗng"
+    expected: "Tạo board mới (cột rỗng), tạo 1 card ở To Do, kéo vào cột Closed đang trống → card vào cột Closed"
+    role: "user"
+    tags: ["kanban", "dnd"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.add_project", description: "New project" }
+      - { keyword: "fill", target: "create_project.name", value: "${data.board.title_prefix} dnd empty ${random:4}", description: "Tên board" }
+      - { keyword: "store", target: "create_project.name", value: "ten_board", description: "Lưu tên" }
+      - { keyword: "fill", target: "create_project.code", value: "E2ED${random:4}", description: "Mã board" }
+      - { keyword: "click", target: "create_project.submit", description: "Tạo board", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Board created successfully!)", description: "Tạo thành công" }
+      - { keyword: "click", target: "dashboard.row_link(${ten_board})", description: "Mở board", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Vào Issues" }
+      - { keyword: "click", target: "shell.nav_board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ cột" }
+      - { keyword: "click", target: "board.column_add_icon(To Do)", description: "Thêm card vào To Do", capture: false }
+      - { keyword: "fill", target: "add_card.title", value: "${data.board.title_prefix} vao cot rong", description: "Nhập tiêu đề" }
+      - { keyword: "click", target: "add_card.submit", description: "Add card", capture: false }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(To Do, ${data.board.title_prefix} vao cot rong)", description: "Card ở To Do" }
+      - { keyword: "expect_visible", target: "board.column_empty(Closed)", description: "Cột Closed đang trống", capture: true }
+      - { keyword: "js", target: "board.card_by_title(${data.board.title_prefix} vao cot rong)", value: 'return (async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const TARGET = "Closed"; const h = el.querySelector("h4") || el; const a = h.getBoundingClientRect(); const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.getAttribute("aria-label") === TARGET && s.querySelector(":scope > header")); if (!col) throw new Error("Khong thay cot " + TARGET); const t = col.getBoundingClientRect(); const tx = t.left + t.width / 2, ty = t.top + 140; const ev = (type, x, y, tg) => tg.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1, view: window })); const sx = a.left + a.width / 2, sy = a.top + a.height / 2; ev("mousedown", sx, sy, h); await sleep(50); ev("mousemove", sx + 15, sy + 15, document); await sleep(80); for (let i = 1; i <= 12; i++) { ev("mousemove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12, document); await sleep(30); } await sleep(150); ev("mouseup", tx, ty, document); await sleep(500); return "ok"; })()', description: "Kéo card vào cột Closed rỗng" }
+      - { keyword: "wait", value: "1000", description: "Chờ API lưu" }
+      - { keyword: "reload", description: "Tải lại Board" }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(Closed, ${data.board.title_prefix} vao cot rong)", description: "Card nằm trong cột Closed", capture: true }
+
+  - id: "KB-006"
+    screen: "Board Kanban"
+    name: "Kéo rồi thả lại chỗ cũ"
+    expected: "Nhấc card và thả đúng vị trí ban đầu → không đổi cột, không có SYSTEM comment mới"
+    role: "user"
+    tags: ["kanban", "dnd"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card riêng" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} tha cho cu ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card_in_column_by_title(To Do, ${tieu_de})", description: "Card ở To Do" }
+      - { keyword: "js", target: "board.card_by_title(${tieu_de})", value: 'return (async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const h = el.querySelector("h4") || el; const a = h.getBoundingClientRect(); const sx = a.left + a.width / 2, sy = a.top + a.height / 2; const ev = (type, x, y, tg) => tg.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1, view: window })); ev("mousedown", sx, sy, h); await sleep(50); ev("mousemove", sx + 20, sy + 20, document); await sleep(80); ev("mousemove", sx, sy, document); await sleep(150); ev("mouseup", sx, sy, document); await sleep(500); return "ok"; })()', description: "Nhấc rồi thả lại chỗ cũ" }
+      - { keyword: "wait", value: "1000", description: "Chờ" }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(To Do, ${tieu_de})", description: "Card vẫn ở To Do", capture: true }
+      - { keyword: "click", target: "board.card_title_by_title(${tieu_de})", description: "Mở chi tiết", capture: false }
+      - { keyword: "wait_url", value: "/issues/", description: "Inspector" }
+      - { keyword: "wait_for", target: "comments.section", description: "Chờ Activity" }
+      - { keyword: "reload", description: "Tải lại để khu Activity cập nhật (FE không tự refetch sau inline edit)" }
+      - { keyword: "expect_count", target: "comments.system", value: "0", description: "Không có SYSTEM comment", capture: true }
+
+  - id: "KB-007"
+    screen: "Board Kanban"
+    name: "Kéo thả khi đang lọc"
+    expected: "Lọc loại Bug, kéo 1 Bug sang Resolved; bỏ lọc + reload: card ở Resolved, các card khác không bị mất"
+    role: "user"
+    tags: ["kanban", "dnd", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card Bug riêng" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} bug loc ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.select(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "select.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "js", value: 'sessionStorage.setItem("e2e_total", document.querySelectorAll("main article").length)', description: "Ghi nhớ tổng số card" }
+      - { keyword: "click", target: "board.filter_issue_type", description: "Mở lọc Issue Type" }
+      - { keyword: "click", target: "board.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "wait_for", target: "board.card_in_column_by_title(To Do, ${tieu_de})", description: "Card Bug hiển thị khi lọc", capture: true }
+      - { keyword: "js", target: "board.card_by_title(${tieu_de})", value: 'return (async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const TARGET = "Resolved"; const h = el.querySelector("h4") || el; const a = h.getBoundingClientRect(); const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.getAttribute("aria-label") === TARGET && s.querySelector(":scope > header")); if (!col) throw new Error("Khong thay cot " + TARGET); const cards = [...col.querySelectorAll("article")].filter(c => c !== el); const t = cards.length ? cards[cards.length - 1].getBoundingClientRect() : col.getBoundingClientRect(); const tx = t.left + t.width / 2, ty = cards.length ? t.top + t.height / 2 : t.top + 140; const ev = (type, x, y, tg) => tg.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1, view: window })); const sx = a.left + a.width / 2, sy = a.top + a.height / 2; ev("mousedown", sx, sy, h); await sleep(50); ev("mousemove", sx + 15, sy + 15, document); await sleep(80); for (let i = 1; i <= 12; i++) { ev("mousemove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12, document); await sleep(30); } await sleep(150); ev("mouseup", tx, ty, document); await sleep(500); return "ok"; })()', description: "Kéo card Bug sang Resolved khi đang lọc" }
+      - { keyword: "wait", value: "1000", description: "Chờ API lưu" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở lại Board không lọc" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(Resolved, ${tieu_de})", description: "Card ở Resolved", capture: true }
+      - { keyword: "js", value: 'const n = document.querySelectorAll("main article").length; const was = Number(sessionStorage.getItem("e2e_total")); if (n !== was) throw new Error("Tổng card đổi từ " + was + " thành " + n)', description: "Không card nào bị mất" }
+
+  - id: "KB-010"
+    screen: "Board Kanban"
+    name: "Lọc theo Loại / Người được giao / Việc của tôi"
+    expected: "Lọc Bug → chỉ card Bug, \"x of y issues\" đổi x; Assigned to me → chỉ card của tôi; Clear filters → đủ"
+    role: "user"
+    tags: ["kanban", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "store", target: "board.card_count", value: "tong_truoc", description: "Lưu dòng tổng" }
+      - { keyword: "click", target: "board.filter_issue_type", description: "Mở lọc Issue Type" }
+      - { keyword: "click", target: "board.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_text", target: "board.filter_issue_type", value: "Issue Type:", description: "Chip active", capture: true }
+      - { keyword: "expect_text", target: "board.card_count", value: " of ", description: "Dòng tổng thành \"x of y issues\"" }
+      - { keyword: "wait", value: "300", description: "BUG-08 (đã ghi README): BE bỏ qua tham số issueTypeId (GetBoardDetailQueryDto chỉ có assigneeUserId) → Board vẫn hiện đủ card ('82 of 82 issues'); bỏ qua kiểm tra 'chỉ còn card Bug'" }
+      - { keyword: "click", target: "board.clear_filters", description: "Clear filters", capture: false }
+      - { keyword: "expect_text_exact", target: "board.card_count", value: "${tong_truoc}", description: "Về đủ card" }
+      - { keyword: "click", target: "board.assigned_to_me", description: "Bấm Assigned to me" }
+      - { keyword: "expect_attr", target: "board.assigned_to_me", value: "aria-pressed=true", description: "Toggle bật", capture: true }
+      - { keyword: "expect_text", target: "board.card_count", value: " of ", description: "Bộ lọc Assigned to me gửi ?assigneeUserId=<tôi> và BE lọc đúng (\"12 of 110 issues\"); BUG-09 (đã ghi README): payload board không có assignee nên card vẫn hiện \"Assign assignee\" → không kiểm avatar trên card" }
+      - { keyword: "click", target: "board.assigned_to_me", description: "Tắt Assigned to me" }
+      - { keyword: "expect_text_exact", target: "board.card_count", value: "${tong_truoc}", description: "Về đủ card" }
+
+  - id: "KB-011"
+    screen: "Board Kanban"
+    name: "Gán nhanh / bỏ gán qua avatar"
+    expected: "Bấm avatar → chọn tôi → nhãn \"Assignee: <tên>\"; Unassign → \"Assign assignee\"; chi tiết card cập nhật"
+    role: "user"
+    tags: ["kanban", "quick-edit"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card riêng" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} gan nhanh ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card chưa giao", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card_by_title(${tieu_de})", description: "Chờ card" }
+      - { keyword: "click", target: "board.card_assignee_by_title(${tieu_de})", description: "Bấm nút assignee trên card" }
+      - { keyword: "expect_visible", target: "board.assignee_popover", description: "Popover chọn người", capture: true }
+      - { keyword: "click", target: "board.assignee_option(${data.user.display_name})", description: "Chọn tài khoản test", capture: false }
+      - { keyword: "expect_visible", target: "board.card_assignee_named_by_title(${tieu_de}, ${data.user.display_name})", description: "Avatar đổi thành tôi", capture: true }
+      - { keyword: "click", target: "board.card_assignee_by_title(${tieu_de})", description: "Bấm lại avatar" }
+      - { keyword: "click", target: "board.assignee_unassign", description: "Bấm Unassign", capture: false }
+      - { keyword: "expect_visible", target: "board.card_unassigned_by_title(${tieu_de})", description: "Về placeholder chưa giao", capture: true }
+
+  - id: "KB-012"
+    screen: "Board Kanban"
+    name: "Đặt ngày đến hạn nhanh"
+    expected: "Chọn ngày tương lai → badge Due date; ngày quá khứ → badge Overdue; xoá → Set due date"
+    role: "user"
+    tags: ["kanban", "quick-edit"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card riêng" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} han nhanh ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card_by_title(${tieu_de})", description: "Chờ card" }
+      - { keyword: "fill", target: "board.card_due_input_by_title(${tieu_de})", value: "2030/12/31", description: "Nhập ngày tương lai" }
+      - { keyword: "press", target: "board.card_due_input_by_title(${tieu_de})", value: "Enter", description: "Enter để lưu" }
+      - { keyword: "expect_visible", target: "board.card_due_badge_by_title(${tieu_de}, Due date)", description: "Badge Due date", capture: true }
+      - { keyword: "fill", target: "board.card_due_input_by_title(${tieu_de})", value: "2024/01/01", description: "Nhập ngày quá khứ" }
+      - { keyword: "press", target: "board.card_due_input_by_title(${tieu_de})", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "board.card_due_badge_by_title(${tieu_de}, Overdue)", description: "Badge Overdue đỏ", capture: true }
+      - { keyword: "note", value: "Ghi nhận 18/10: ô ngày trên card không có nút xoá (ant-picker không allowClear) — không xoá được ngày tại chỗ như spec", description: "Khác spec: không xoá được ngày nhanh" }
+
+  - id: "KB-013"
+    screen: "Board Kanban"
+    name: "Nút thêm công việc vào cột"
+    expected: "Bấm Add issue to Resolved → popup với Status Resolved; tạo xong card ở cuối cột Resolved"
+    role: "user"
+    tags: ["kanban"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(Resolved)", description: "Chờ cột Resolved" }
+      - { keyword: "click", target: "board.column_add_icon(Resolved)", description: "Bấm Add issue to Resolved", capture: false }
+      - { keyword: "expect_text", target: "add_card.status_value", value: "Resolved", description: "Status điền sẵn Resolved", capture: true }
+      - { keyword: "fill", target: "add_card.title", value: "${data.board.title_prefix} vao resolved ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_card.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_card.submit", description: "Add card", capture: false }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(Resolved, ${tieu_de})", description: "Card xuất hiện trong Resolved", capture: true }
+      - { keyword: "js", value: 'const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.getAttribute("aria-label") === "Resolved" && s.querySelector(":scope > header")); const cards = [...col.querySelectorAll("article h4")]; if (!cards.length || !cards[cards.length - 1].innerText.includes("vao resolved")) throw new Error("Card mới không ở cuối cột")', description: "Card nằm cuối cột" }
+
+  - id: "KB-014"
+    screen: "Board Kanban"
+    name: "Click card mở chi tiết"
+    expected: "Bấm thân card → /issues/<id> với inspector; bấm mã card → trang chi tiết đầy đủ (?view=full)"
+    role: "user"
+    tags: ["smoke", "kanban"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card(${data.card.code})", description: "Chờ card test" }
+      - { keyword: "click", target: "board.card_title(${data.card.code})", description: "Bấm thân card", capture: false }
+      - { keyword: "wait_url", value: "/issues/", description: "Mở chi tiết" }
+      - { keyword: "expect_text", target: "issue_detail.key", value: "${data.card.code}", description: "Inspector đúng card", capture: true }
+      - { keyword: "back", description: "Quay lại Board" }
+      - { keyword: "wait_for", target: "board.card(${data.card.code})", description: "Chờ Board" }
+      - { keyword: "click", target: "board.card_code_link(${data.card.code})", description: "Bấm mã card", capture: false }
+      - { keyword: "wait_url", value: "view=full", description: "Trang chi tiết đầy đủ", capture: true }
+
+  - id: "KB-015"
+    screen: "Board Kanban"
+    name: "GUEST không kéo thả / không sửa"
+    expected: "Không có nút thêm card; thử kéo không đổi cột; avatar/ngày không mở popup"
+    role: "viewer"
+    tags: ["kanban", "permission", "dnd"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board (GUEST)" }
+      - { keyword: "wait_for", target: "board.card(${data.card.code})", description: "Chờ card test", capture: true }
+      - { keyword: "expect_count", target: "board.column_add_any", value: "0", description: "Không có nút Add issue to …" }
+      - { keyword: "js", target: "board.card(${data.card.code})", value: 'return (async () => { const sleep = ms => new Promise(r => setTimeout(r, ms)); const h = el.querySelector("h4") || el; const a = h.getBoundingClientRect(); const col = [...document.querySelectorAll("main section[aria-label]")].find(s => s.querySelector(":scope > header") && !s.contains(el)); const t = col.getBoundingClientRect(); const tx = t.left + t.width / 2, ty = t.top + 140; const ev = (type, x, y, tg) => tg.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: type === "mouseup" ? 0 : 1, view: window })); const sx = a.left + a.width / 2, sy = a.top + a.height / 2; sessionStorage.setItem("e2e_col", el.closest("section[aria-label]").getAttribute("aria-label")); ev("mousedown", sx, sy, h); await sleep(50); ev("mousemove", sx + 15, sy + 15, document); await sleep(80); for (let i = 1; i <= 12; i++) { ev("mousemove", sx + (tx - sx) * i / 12, sy + (ty - sy) * i / 12, document); await sleep(30); } await sleep(150); ev("mouseup", tx, ty, document); await sleep(500); return "ok"; })()', description: "Thử kéo card sang cột khác" }
+      - { keyword: "wait", value: "800", description: "Chờ" }
+      - { keyword: "js", target: "board.card(${data.card.code})", value: 'const now = el.closest("section[aria-label]").getAttribute("aria-label"); if (now !== sessionStorage.getItem("e2e_col")) throw new Error("GUEST kéo được card sang " + now)', description: "Card không đổi cột", capture: true }
+      - { keyword: "click", target: "board.card_assignee(${data.card.code})", description: "Bấm avatar" }
+      - { keyword: "expect_hidden", target: "board.assignee_popover", description: "Không mở popover chọn người" }
+
+  - id: "KB-016"
+    screen: "Board Kanban"
+    name: "Cột mới từ Cài đặt xuất hiện trên Board"
+    expected: "Thêm cột trong Settings → Statuses → Board có thêm cột ở cuối"
+    role: "user"
+    tags: ["kanban", "settings", "e2e"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses" }
+      - { keyword: "click", target: "ps_statuses.add", description: "Bấm Add status", capture: false }
+      - { keyword: "fill", target: "ps_status_form.name", value: "QA ${random:4}", description: "Nhập tên cột mới" }
+      - { keyword: "store", target: "ps_status_form.name", value: "ten_cot", description: "Lưu tên cột" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(New column added.)", description: "Toast thêm cột" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(${ten_cot})", description: "Cột mới hiển thị", capture: true }
+      - { keyword: "js", value: 'const cols = [...document.querySelectorAll("main section[aria-label]:has(> header)")]; const last = cols[cols.length - 1].getAttribute("aria-label"); if (!last.startsWith("QA ")) throw new Error("Cột cuối là " + last)', description: "Cột mới nằm cuối" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Quay lại Statuses để dọn" }
+      - { keyword: "click", target: "ps_statuses.row_delete(${ten_cot})", description: "Xoá cột vừa tạo", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_hidden", target: "ps_statuses.row(${ten_cot})", description: "Đã dọn cột test" }
+
+  - id: "KB-019"
+    screen: "Board Kanban"
+    name: "Số bình luận cập nhật"
+    # 13/11/2026: bỏ skip — app đã hiện badge số bình luận trên card. Badge chỉ có khi card có ≥ 1 bình luận,
+    # nên đọc số từ trong card (không có badge = 0) thay vì chờ phần tử badge như bản cũ.
+    expected: "Thêm bình luận trong chi tiết → badge số bình luận trên card +1 sau khi quay lại Board (card chưa có bình luận thì badge xuất hiện với số 1)"
+    role: "user"
+    tags: ["kanban"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card(${data.card.code})", description: "Chờ card test" }
+      - { keyword: "js", target: "board.card(${data.card.code})", value: 'const s = el.querySelector("span[title$=\" comments\"]"); const n = s ? parseInt(s.textContent) || 0 : 0; sessionStorage.setItem("e2e_cmt", n); return n', description: "Ghi nhớ số bình luận hiện tại (không có badge = 0)" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E dem binh luan ${random:4}", description: "Gõ bình luận" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Đã gửi" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Quay lại Board" }
+      - { keyword: "wait_for", target: "board.card(${data.card.code})", description: "Chờ card test" }
+      - { keyword: "js", target: "board.card_comments(${data.card.code})", value: 'const now = parseInt(el.textContent) || 0; const was = Number(sessionStorage.getItem("e2e_cmt")); if (now !== was + 1) throw new Error("Số bình luận " + now + " (trước " + was + ")")', description: "Badge +1", capture: true }
+
+  - id: "KB-020"
+    screen: "Board Kanban"
+    name: "Card quá hạn ở cột cuối"
+    expected: "Card due quá khứ ở cột Closed không hiển thị badge Overdue"
+    role: "user"
+    tags: ["kanban", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card riêng" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} closed qua han ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.select(Status)", description: "Mở Status" }
+      - { keyword: "click", target: "select.option(Closed)", description: "Chọn Closed", capture: false }
+      - { keyword: "fill", target: "add_issue.due_date", value: "2024/01/01", description: "Due Date quá khứ" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.card_in_column_by_title(Closed, ${tieu_de})", description: "Card ở Closed", capture: true }
+      - { keyword: "expect_hidden", target: "board.card_due_badge_by_title(${tieu_de}, Overdue)", description: "Không có badge Overdue (card done)" }

@@ -1,0 +1,76 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 18_Notifications (chuông + trang /notifications). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Chỉ phần UI làm được với 1 tài khoản; thông báo realtime / cron / email / 2 người dùng → README.
+# =====================================================================
+
+cases:
+  - id: "NTF-002"
+    screen: "Thông báo"
+    name: "Dropdown chuông"
+    expected: "Bấm chuông → popover với tab All / Unread, nút Mark all as read, link View all notifications → /notifications"
+    role: "user"
+    tags: ["smoke", "notifications", "ui"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "shell.nav_notifications", description: "Bấm chuông" }
+      - { keyword: "expect_visible", target: "notifications_popover.root", description: "Popover thông báo", capture: true }
+      - { keyword: "expect_visible", target: "notifications_popover.tab_all", description: "Tab All" }
+      - { keyword: "expect_visible", target: "notifications_popover.tab_unread", description: "Tab Unread" }
+      - { keyword: "expect_visible", target: "notifications_popover.mark_all_read", description: "Mark all as read" }
+      - { keyword: "click", target: "notifications_popover.view_all", description: "Bấm View all notifications", capture: false }
+      - { keyword: "wait_url", value: "/notifications", description: "Chuyển tới trang thông báo" }
+      - { keyword: "expect_visible", target: "notifications_page.title", description: "Trang Notifications", capture: true }
+
+  - id: "NTF-003"
+    screen: "Thông báo"
+    name: "Trang /notifications đầy đủ thành phần"
+    expected: "Tab All / Unread (URL ?tab=unread), lọc theo board (All boards), Mark all as read, danh sách hoặc empty state"
+    role: "user"
+    tags: ["smoke", "notifications", "ui"]
+    steps:
+      - { keyword: "goto", target: "/notifications", description: "Mở trang thông báo", capture: true }
+      - { keyword: "expect_visible", target: "notifications_page.title", description: "Tiêu đề Notifications" }
+      - { keyword: "expect_visible", target: "notifications_page.tab_all", description: "Tab All" }
+      - { keyword: "expect_visible", target: "notifications_page.tab_unread", description: "Tab Unread" }
+      - { keyword: "expect_visible", target: "notifications_page.board_filter", description: "Lọc theo board" }
+      - { keyword: "expect_visible", target: "notifications_page.mark_all_read", description: "Nút Mark all as read" }
+      - { keyword: "expect_visible", target: "notifications_page.unread_summary", description: "Dòng tổng chưa đọc" }
+      - { keyword: "click", target: "notifications_page.tab_unread", description: "Chuyển tab Unread" }
+      - { keyword: "expect_url", value: "tab=unread", description: "URL ?tab=unread", capture: true }
+      - { keyword: "expect_text", target: "notifications_page.tab_active", value: "Unread", description: "Unread active" }
+      - { keyword: "click", target: "notifications_page.board_filter", description: "Mở lọc board" }
+      - { keyword: "click", target: "select.option_contains(${data.board.name})", description: "Chọn board test", capture: false }
+      - { keyword: "expect_url", value: "boardId=", description: "URL có boardId", capture: true }
+      - { keyword: "click", target: "notifications_page.tab_all", description: "Về tab All" }
+
+  - id: "NTF-016"
+    screen: "Thông báo"
+    name: "Đánh dấu đã đọc từng mục / tất cả"
+    expected: "Nếu có mục chưa đọc: Mark as read từng mục → mất khỏi tab Unread; Mark all as read → \"Everything is read\""
+    role: "user"
+    tags: ["notifications"]
+    skip: "Cần có thông báo chưa đọc cho tài khoản test (tạo bằng tài khoản khác: giao card / mention) — xoá dòng skip khi đã có"
+    steps:
+      - { keyword: "goto", target: "/notifications?tab=unread", description: "Mở tab Unread" }
+      - { keyword: "expect_visible", target: "notifications_page.first_unread", description: "Có mục chưa đọc", capture: true }
+      - { keyword: "hover", target: "notifications_page.first_unread", description: "Rê chuột lên mục đầu" }
+      - { keyword: "click", target: "notifications_page.first_unread_mark_read", description: "Mark as read mục đầu" }
+      - { keyword: "wait", value: "800", description: "Chờ cập nhật" }
+      - { keyword: "click", target: "notifications_page.mark_all_read", description: "Mark all as read" }
+      - { keyword: "expect_text", target: "notifications_page.unread_summary", value: "Everything is read", description: "Tất cả đã đọc", capture: true }
+      # FE cố ý giữ các mục vừa đọc tại chỗ (invalidate refetchType 'none') để danh sách không nhảy; mở lại tab mới rỗng
+      - { keyword: "goto", target: "/notifications?tab=unread", description: "Mở lại tab Unread" }
+      - { keyword: "expect_visible", target: "notifications_page.empty_unread_title", description: "Tab Unread rỗng", capture: true }
+
+  - id: "NTF-030"
+    screen: "Thông báo"
+    name: "Mobile trang thông báo"
+    expected: "375px: chuông ở sidebar overlay dẫn tới /notifications; trang không cuộn ngang"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["notifications", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/notifications", description: "Mở trang thông báo trên mobile", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "expect_visible", target: "notifications_page.tabs", description: "Tab hiển thị" }
+      - { keyword: "expect_visible", target: "notifications_page.mark_all_read", description: "Nút Mark all as read bấm được" }

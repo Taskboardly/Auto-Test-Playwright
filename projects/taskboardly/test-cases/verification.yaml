@@ -1,0 +1,60 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 03_VerifyAccount (/account/verification?email=&token=). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Token sai → toast "User verification failed" rồi FE đẩy về /404 (chưa đăng nhập → /login). Link thật từ mail → README.
+# =====================================================================
+
+cases:
+  - id: "VER-002"
+    screen: "Xác minh tài khoản"
+    name: "Token sai"
+    expected: "Theo spec: trạng thái thất bại + nút Tới trang đăng nhập. Thực tế: API verify-account trả 404 → FE điều hướng cả trang /404 rồi /login (toast lỗi bị mất theo document) — case kiểm tra không treo và về /login, ghi nhận khác spec"
+    role: ""
+    tags: ["verification", "negative"]
+    steps:
+      - { keyword: "goto", target: "/account/verification?email=x@example.com&token=token-sai", description: "Mở link xác minh token sai", capture: true }
+      - { keyword: "wait_url", value: "/login", description: "Không treo: FE đưa về màn đăng nhập (qua /404)" }
+      - { keyword: "expect_visible", target: "login.heading", description: "Màn đăng nhập hiển thị", capture: true }
+      - { keyword: "note", value: "Token sai: POST /auth/verify-account → 404, FE chuyển /404 → /login; không có trạng thái thất bại riêng trên trang xác minh như spec", description: "Ghi nhận khác spec" }
+
+  - id: "VER-004"
+    screen: "Xác minh tài khoản"
+    name: "Thiếu email hoặc token trên URL"
+    expected: "Hiện \"This verification link is incomplete\" + hướng dẫn; nút Go to sign in → /login; không gọi API"
+    role: ""
+    tags: ["smoke", "verification", "validation"]
+    steps:
+      - { keyword: "goto", target: "/account/verification", description: "Không có email lẫn token", capture: true }
+      - { keyword: "expect_visible", target: "verification.incomplete_title", description: "Link chưa đầy đủ" }
+      - { keyword: "expect_visible", target: "verification.incomplete_hint", description: "Hướng dẫn mở link trong mail" }
+      - { keyword: "goto", target: "/account/verification?email=x@y.com", description: "Chỉ có email" }
+      - { keyword: "expect_visible", target: "verification.incomplete_title", description: "Vẫn báo chưa đầy đủ" }
+      - { keyword: "goto", target: "/account/verification?token=abc", description: "Chỉ có token" }
+      - { keyword: "expect_visible", target: "verification.incomplete_title", description: "Vẫn báo chưa đầy đủ", capture: true }
+      - { keyword: "click", target: "verification.go_to_login", description: "Bấm Go to sign in", capture: false }
+      - { keyword: "wait_url", value: "/login", description: "→ /login" }
+
+  - id: "VER-008"
+    screen: "Xác minh tài khoản"
+    name: "Trang xác minh là public, không bị auth guard chặn"
+    expected: "Đang đăng nhập vẫn mở được trang xác minh (hiện trạng thái incomplete khi thiếu tham số)"
+    role: "user"
+    tags: ["verification", "guard"]
+    steps:
+      - { keyword: "goto", target: "/account/verification", description: "Mở trang xác minh khi đã đăng nhập", capture: true }
+      - { keyword: "expect_url", value: "/account/verification", description: "Không bị redirect về dashboard" }
+      - { keyword: "expect_visible", target: "verification.incomplete_title", description: "Trang hiển thị bình thường" }
+
+  - id: "VER-009"
+    screen: "Xác minh tài khoản"
+    name: "Tiêu đề tab và i18n"
+    expected: "?lang=en: tab \"Verify account | Taskboardly\", tiêu đề/nút tiếng Anh. (Ghi nhận: ?lang=vi không đổi ngôn ngữ trang xác thực)"
+    role: ""
+    tags: ["verification", "i18n"]
+    steps:
+      - { keyword: "goto", target: "/account/verification?lang=en", description: "Mở với ?lang=en" }
+      - { keyword: "expect_title", value: "Verify account | Taskboardly", description: "Tab tiếng Anh", capture: true }
+      - { keyword: "expect_visible", target: "verification.incomplete_title", description: "Tiêu đề trạng thái tiếng Anh" }
+      - { keyword: "expect_visible", target: "verification.go_to_login", description: "Nút Go to sign in" }
+      - { keyword: "goto", target: "/account/verification?lang=vi", description: "Mở với ?lang=vi (ghi nhận hành vi)" }
+      - { keyword: "js", value: 'document.title', description: "Đọc tiêu đề tab", capture: true }
+      - { keyword: "note", value: "Mở ?lang=vi → tiêu đề tab: \"${js}\" (FE hiện chỉ đổi ngôn ngữ qua menu tài khoản)", description: "Ghi nhận ?lang=vi trên trang xác thực" }

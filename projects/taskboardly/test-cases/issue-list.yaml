@@ -1,0 +1,378 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 09_IssueList (/project/<id>/issues). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Phân trang là state nội bộ (không có ?page=/limit= trên URL), 10/15/20 dòng; bộ lọc ghi lên URL (search, status, issueType, priority, assignee, version, registeredBy).
+# "No issue selected" không bao giờ render (IssuesWorkspace chỉ vẽ con khi có id) → IL-001 kiểm tra KHÔNG có inspector.
+# =====================================================================
+
+cases:
+  - id: "IL-001"
+    screen: "Danh sách công việc"
+    name: "Bố cục và thành phần trang Issues"
+    expected: "Thanh lọc + bảng; chưa chọn card thì không có inspector; switcher Table/Board/Gantt với Table active; tab \"Issues · <board> | Taskboardly\""
+    role: "user"
+    tags: ["smoke", "issues", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues", capture: true }
+      - { keyword: "expect_visible", target: "issues.title", description: "Tiêu đề Issues" }
+      - { keyword: "expect_visible", target: "issues.filter_bar", description: "Thanh lọc" }
+      - { keyword: "expect_visible", target: "issues.table", description: "Bảng công việc" }
+      - { keyword: "expect_visible", target: "issues.view_switcher", description: "Switcher Table/Board/Gantt" }
+      - { keyword: "expect_attr", target: "issues.view_table", value: "aria-pressed=true", description: "Table đang active" }
+      - { keyword: "expect_hidden", target: "issue_detail.inspector", description: "Chưa chọn card → không có inspector" }
+      - { keyword: "expect_title", value: "Issues | Taskboardly", description: "Tiêu đề tab (thực tế không kèm tên board — xem README spec-gap)" }
+
+  - id: "IL-002"
+    screen: "Danh sách công việc"
+    name: "Đủ cột trong bảng"
+    expected: "13 cột: Issue Type, Key, Subject, Assignee, Status, Priority, Milestone, Created, Start Date, Due Date, Estimated Hours, Actual Hours, Register by"
+    role: "user"
+    tags: ["issues", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "expect_count", target: "issues.headers", value: "13", description: "Đúng 13 cột", capture: true }
+      - { keyword: "expect_visible", target: "issues.header(Issue Type)", description: "Cột Issue Type" }
+      - { keyword: "expect_visible", target: "issues.header(Key)", description: "Cột Key" }
+      - { keyword: "expect_visible", target: "issues.header(Subject)", description: "Cột Subject" }
+      - { keyword: "expect_visible", target: "issues.header(Assignee)", description: "Cột Assignee" }
+      - { keyword: "expect_visible", target: "issues.header(Status)", description: "Cột Status" }
+      - { keyword: "expect_visible", target: "issues.header(Priority)", description: "Cột Priority" }
+      - { keyword: "expect_visible", target: "issues.header(Milestone)", description: "Cột Milestone" }
+      - { keyword: "expect_visible", target: "issues.header(Created)", description: "Cột Created" }
+      - { keyword: "expect_visible", target: "issues.header(Start Date)", description: "Cột Start Date" }
+      - { keyword: "expect_visible", target: "issues.header(Due Date)", description: "Cột Due Date" }
+      - { keyword: "expect_visible", target: "issues.header(Estimated Hours)", description: "Cột Estimated Hours" }
+      - { keyword: "expect_visible", target: "issues.header(Actual Hours)", description: "Cột Actual Hours" }
+      - { keyword: "expect_visible", target: "issues.header(Register by)", description: "Cột Register by" }
+
+  - id: "IL-003"
+    screen: "Danh sách công việc"
+    name: "Lọc theo từ khoá tiêu đề"
+    expected: "Gõ tiêu đề của 1 card → chỉ còn card chứa từ khoá; tổng số cập nhật (Enter áp dụng ngay)"
+    role: "user"
+    tags: ["smoke", "issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "store", target: "issues.first_row_title", value: "tieu_de", description: "Lưu tiêu đề card đầu tiên" }
+      - { keyword: "fill", target: "issues.search", value: "${tieu_de}", description: "Gõ tiêu đề vào ô Keyword" }
+      - { keyword: "press", target: "issues.search", value: "Enter", description: "Enter để lọc ngay" }
+      - { keyword: "expect_visible", target: "issues.row_by_title(${tieu_de})", description: "Card có tiêu đề đó hiển thị", capture: true }
+      - { keyword: "expect_url", value: "search=", description: "URL có tham số search" }
+      - { keyword: "js", value: 'const kw = new URLSearchParams(location.search).get("search") || ""; const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !r.children[2].innerText.toLowerCase().includes(kw.toLowerCase())); if (bad.length) throw new Error(bad.length + " dòng không chứa từ khoá")', description: "Mọi dòng còn lại đều chứa từ khoá" }
+
+  - id: "IL-004"
+    screen: "Danh sách công việc"
+    name: "Lọc theo mã card"
+    expected: "Gõ mã card → đúng card đó"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "fill", target: "issues.search", value: "${data.card.code}", description: "Gõ mã card" }
+      - { keyword: "press", target: "issues.search", value: "Enter", description: "Enter để lọc" }
+      - { keyword: "js", value: 'const kw = new URLSearchParams(location.search).get("search") || ""; const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !r.children[1].innerText.includes(kw)); if (!rows.length || bad.length) throw new Error(bad.length + " dòng không chứa mã " + kw)', description: "Mọi dòng có mã chứa từ khoá", capture: true }
+      - { keyword: "store", target: "issues.result_count", value: "tong", description: "Lưu tổng kết quả" }
+      - { keyword: "note", value: "Ghi nhận 18/10: tìm theo mã là khớp CHỨA (E2ES7924-1 trả cả -10, -11…) → tổng \"${tong}\" thay vì 1 card (spec kỳ vọng khớp chính xác)", description: "Khác spec: search cardCode là chứa" }
+
+  - id: "IL-005"
+    screen: "Danh sách công việc"
+    name: "Lọc trạng thái (1 và nhiều)"
+    expected: "Chọn To Do → chỉ card To Do; thêm In Progress → card thuộc 1 trong 2 (OR)"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Status)", description: "Mở bộ lọc Status" }
+      - { keyword: "click", target: "issues.option(To Do)", description: "Chọn To Do", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_text", target: "issues.pill(Status)", value: "Status:", description: "Chip Status đang active", capture: true }
+      - { keyword: "js", value: 'const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => r.children[4].innerText.trim() !== "To Do"); if (bad.length) throw new Error(bad.length + " dòng không phải To Do")', description: "Mọi dòng đều To Do" }
+      - { keyword: "click", target: "issues.pill(Status)", description: "Mở lại bộ lọc Status" }
+      - { keyword: "click", target: "issues.option(In Progress)", description: "Chọn thêm In Progress", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "js", value: 'const ok = ["To Do", "In Progress"]; const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !ok.includes(r.children[4].innerText.trim())); if (bad.length) throw new Error(bad.length + " dòng ngoài To Do/In Progress")', description: "Mọi dòng thuộc To Do hoặc In Progress", capture: true }
+
+  - id: "IL-006"
+    screen: "Danh sách công việc"
+    name: "Lọc loại công việc đa chọn"
+    expected: "Chọn Bug + Task → card thuộc Bug hoặc Task"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Issue Type)", description: "Mở bộ lọc Issue Type" }
+      - { keyword: "click", target: "issues.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "click", target: "issues.option(Task)", description: "Chọn Task", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "issueType=", description: "URL có tham số issueType", capture: true }
+      - { keyword: "js", value: 'const ok = ["Bug", "Task"]; const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !ok.includes(r.children[0].innerText.trim())); if (bad.length) throw new Error(bad.length + " dòng ngoài Bug/Task")', description: "Mọi dòng là Bug hoặc Task" }
+
+  - id: "IL-007"
+    screen: "Danh sách công việc"
+    name: "Lọc ưu tiên"
+    expected: "Chọn High → chỉ card ưu tiên High"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Priority)", description: "Mở bộ lọc Priority" }
+      - { keyword: "click", target: "issues.option(High)", description: "Chọn High", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "priority=", description: "URL có tham số priority", capture: true }
+      - { keyword: "js", value: 'const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !r.children[5].innerText.includes("High")); if (bad.length) throw new Error(bad.length + " dòng không phải High")', description: "Mọi dòng ưu tiên High" }
+
+  - id: "IL-008"
+    screen: "Danh sách công việc"
+    name: "Lọc người được giao"
+    expected: "Chọn tài khoản test ở Assignee → chỉ card giao cho người đó"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Assignee)", description: "Mở bộ lọc Assignee" }
+      - { keyword: "click", target: "issues.option(${data.user.display_name})", description: "Chọn tài khoản test", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "assignee=", description: "URL có tham số assignee", capture: true }
+      - { keyword: "js", value: 'const name = document.querySelector("aside button.ant-dropdown-trigger span.truncate.font-semibold")?.innerText.trim(); const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !r.children[3].innerText.includes(name)); if (bad.length) throw new Error(bad.length + " dòng không giao cho " + name)', description: "Mọi dòng giao cho tài khoản test" }
+
+  - id: "IL-009"
+    screen: "Danh sách công việc"
+    name: "Lọc phiên bản"
+    expected: "Chọn 1 version trong More filters → chỉ card gắn version đó"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.more_filters", description: "Mở More filters" }
+      - { keyword: "click", target: "issues.pill(Version)", description: "Mở bộ lọc Version" }
+      - { keyword: "store", target: "issues.first_option", value: "ten_version", description: "Lưu tên version đầu tiên" }
+      - { keyword: "click", target: "issues.first_option", description: "Chọn version đầu tiên" }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "version=", description: "URL có tham số version", capture: true }
+      - { keyword: "expect_text", target: "issues.pill(Version)", value: "Version:", description: "Chip Version active" }
+      - { keyword: "store", target: "issues.result_count", value: "tong", description: "Lưu số kết quả" }
+      - { keyword: "note", value: "Lọc theo version \"${ten_version}\" → ${tong}. Ghi nhận 18/10: cột Milestone trong bảng hiện \"—\" cả với card có version → không đối chiếu được từng dòng", description: "Khác spec: cột Milestone không hiển thị version" }
+
+  - id: "IL-010"
+    screen: "Danh sách công việc"
+    name: "Lọc người đăng ký"
+    expected: "Chọn Registered by → chỉ card do người đó đăng ký"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.more_filters", description: "Mở More filters" }
+      - { keyword: "click", target: "issues.pill(Registered by)", description: "Mở bộ lọc Registered by" }
+      - { keyword: "click", target: "issues.option(${data.user.display_name})", description: "Chọn tài khoản test", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "registeredBy=", description: "URL có tham số registeredBy", capture: true }
+      - { keyword: "js", value: 'const name = document.querySelector("aside button.ant-dropdown-trigger span.truncate.font-semibold")?.innerText.trim(); const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => !r.children[12].innerText.includes(name)); if (bad.length) throw new Error(bad.length + " dòng không do " + name + " đăng ký")', description: "Mọi dòng do tài khoản test đăng ký" }
+
+  - id: "IL-011"
+    screen: "Danh sách công việc"
+    name: "Kết hợp nhiều bộ lọc (AND giữa các nhóm)"
+    expected: "Trạng thái To Do + ưu tiên High + loại Bug → kết quả thoả đồng thời"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Status)", description: "Mở Status" }
+      - { keyword: "click", target: "issues.option(To Do)", description: "Chọn To Do", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "click", target: "issues.pill(Priority)", description: "Mở Priority" }
+      - { keyword: "click", target: "issues.option(High)", description: "Chọn High", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "click", target: "issues.pill(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "issues.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu", capture: true }
+      - { keyword: "js", value: 'const rows = [...document.querySelectorAll("main section[aria-label=Issues] table tbody tr")]; const bad = rows.filter(r => r.children[4].innerText.trim() !== "To Do" || !r.children[5].innerText.includes("High") || r.children[0].innerText.trim() !== "Bug"); if (bad.length) throw new Error(bad.length + " dòng không thoả cả 3 điều kiện")', description: "Mọi dòng thoả cả 3 điều kiện" }
+
+  - id: "IL-012"
+    screen: "Danh sách công việc"
+    name: "Không có kết quả"
+    expected: "Lọc không khớp → \"No issues found.\", tổng 0 issues"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "fill", target: "issues.search", value: "zzz-khong-co-${random:4}", description: "Gõ từ khoá không khớp" }
+      - { keyword: "press", target: "issues.search", value: "Enter", description: "Enter để lọc" }
+      - { keyword: "expect_visible", target: "issues.empty", description: "Bảng báo No issues found.", capture: true }
+      - { keyword: "expect_text", target: "issues.result_count", value: "0 issues", description: "Tổng 0" }
+
+  - id: "IL-013"
+    screen: "Danh sách công việc"
+    name: "Xoá từng bộ lọc / xoá tất cả"
+    expected: "Bỏ chip → danh sách cập nhật, URL bỏ tham số; Clear filters bỏ hết"
+    role: "user"
+    tags: ["issues", "filter", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Status)", description: "Mở Status" }
+      - { keyword: "click", target: "issues.option(To Do)", description: "Chọn To Do", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "click", target: "issues.pill(Priority)", description: "Mở Priority" }
+      - { keyword: "click", target: "issues.option(High)", description: "Chọn High", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_visible", target: "issues.clear_filters", description: "Nút Clear filters xuất hiện", capture: true }
+      - { keyword: "click", target: "issues.pill_remove(Status)", description: "Bỏ chip Status", capture: false }
+      - { keyword: "js", value: 'if (new URLSearchParams(location.search).has("status")) throw new Error("URL vẫn còn status")', description: "URL bỏ tham số status" }
+      - { keyword: "expect_url", value: "priority=", description: "Chip Priority vẫn còn" }
+      - { keyword: "click", target: "issues.clear_filters", description: "Bấm Clear filters", capture: false }
+      - { keyword: "expect_hidden", target: "issues.clear_filters", description: "Không còn bộ lọc nào", capture: true }
+      - { keyword: "js", value: 'if (new URLSearchParams(location.search).has("priority")) throw new Error("URL vẫn còn priority")', description: "URL bỏ hết tham số lọc" }
+
+  - id: "IL-014"
+    screen: "Danh sách công việc"
+    name: "Phân trang"
+    expected: "Mặc định 10 dòng/trang, hiện khoảng \"1-10\" và tổng; đổi 20 dòng → bảng nhiều dòng hơn; nút Trước disabled ở trang 1"
+    role: "user"
+    tags: ["issues", "pagination"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "expect_visible", target: "issues.pagination", description: "Thanh phân trang", capture: true }
+      - { keyword: "expect_text", target: "issues.rows_per_page", value: "10", description: "Mặc định 10 dòng/trang" }
+      - { keyword: "expect_disabled", target: "issues.page_prev", description: "Nút Previous page bị khoá ở trang 1" }
+      - { keyword: "js", value: 'const n = document.querySelectorAll("main section[aria-label=Issues] table tbody tr").length; if (n > 10) throw new Error("Trang 1 có " + n + " dòng > 10")', description: "Trang 1 tối đa 10 dòng" }
+      - { keyword: "click", target: "issues.rows_per_page", description: "Mở chọn số dòng/trang" }
+      - { keyword: "click", target: "issues.rows_per_page_option(20)", description: "Chọn 20", capture: false }
+      - { keyword: "expect_text", target: "issues.rows_per_page", value: "20", description: "Đã đổi 20 dòng/trang", capture: true }
+      - { keyword: "js", value: 'const total = Number(document.evaluate("//main//section[@aria-label=\"Issues\"]//span[normalize-space()=\"of\"]/following-sibling::span[1]", document, null, 9, null).singleNodeValue?.innerText || 0); const n = document.querySelectorAll("main section[aria-label=Issues] table tbody tr").length; if (n !== Math.min(total, 20)) throw new Error("Hiện " + n + " dòng, tổng " + total)', description: "Số dòng = min(tổng, 20)" }
+
+  - id: "IL-016"
+    screen: "Danh sách công việc"
+    name: "URL giữ bộ lọc; reload / tab mới giữ nguyên"
+    expected: "URL chứa status + priority; reload và tab mới vẫn hiện chip lọc đã chọn"
+    role: "user"
+    tags: ["issues", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Status)", description: "Mở Status" }
+      - { keyword: "click", target: "issues.option(To Do)", description: "Chọn To Do", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "click", target: "issues.pill(Priority)", description: "Mở Priority" }
+      - { keyword: "click", target: "issues.option(High)", description: "Chọn High", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "status=", description: "URL có status" }
+      - { keyword: "expect_url", value: "priority=", description: "URL có priority" }
+      - { keyword: "reload", description: "Tải lại trang" }
+      - { keyword: "expect_text", target: "issues.pill(Status)", value: "Status:", description: "Chip Status còn sau reload", capture: true }
+      - { keyword: "expect_text", target: "issues.pill(Priority)", value: "Priority:", description: "Chip Priority còn sau reload" }
+      - { keyword: "js", value: "location.href", description: "Lấy URL hiện tại" }
+      - { keyword: "new_tab", value: "${js}", description: "Mở URL trong tab mới" }
+      - { keyword: "expect_text", target: "issues.pill(Status)", value: "Status:", description: "Tab mới hiện y hệt chip lọc", capture: true }
+      - { keyword: "close_tab", description: "Đóng tab mới" }
+      - { keyword: "switch_tab", value: "1", description: "Quay về tab đầu" }
+
+  - id: "IL-018"
+    screen: "Danh sách công việc"
+    name: "Tìm kiếm từ sidebar (Ctrl K) đổ vào ?search="
+    expected: "Ở Board nhấn Ctrl K → focus ô Search issues; Enter → /issues?search=…; ô Keyword điền sẵn"
+    role: "user"
+    tags: ["issues", "shell"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "shell.search", description: "Chờ ô tìm ở sidebar" }
+      - { keyword: "press", value: "Control+k", description: "Nhấn Ctrl K" }
+      - { keyword: "js", value: 'if (document.activeElement?.getAttribute("aria-label") !== "Search issues") throw new Error("Ctrl K không focus ô Search issues")', description: "Focus vào ô Search issues" }
+      - { keyword: "type", target: "shell.search", value: "login", description: "Gõ \"login\"" }
+      - { keyword: "press", target: "shell.search", value: "Enter", description: "Nhấn Enter" }
+      - { keyword: "wait_url", value: "/issues", description: "Chuyển sang Issues" }
+      - { keyword: "expect_url", value: "search=login", description: "URL có ?search=login", capture: true }
+      - { keyword: "expect_value", target: "issues.search", value: "login", description: "Ô Keyword điền sẵn" }
+
+  - id: "IL-019"
+    screen: "Danh sách công việc"
+    name: "Chuyển sang Board/Gantt giữ bộ lọc"
+    expected: "Lọc Issue Type Bug → Board và Gantt giữ tham số issueType; quay lại Table vẫn còn lọc"
+    role: "user"
+    tags: ["issues", "filter", "e2e", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "click", target: "issues.pill(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "issues.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "click", target: "issues.view_board", description: "Chuyển sang Board" }
+      - { keyword: "wait_url", value: "/board", description: "Đang ở Board" }
+      - { keyword: "expect_url", value: "issueType=", description: "Board giữ tham số lọc", capture: true }
+      - { keyword: "expect_text", target: "board.filter_issue_type", value: "Issue Type:", description: "Chip lọc trên Board active" }
+      - { keyword: "click", target: "issues.view_gantt", description: "Chuyển sang Gantt" }
+      - { keyword: "wait_url", value: "/gantt", description: "Đang ở Gantt" }
+      - { keyword: "expect_url", value: "issueType=", description: "Gantt giữ tham số lọc" }
+      - { keyword: "click", target: "issues.view_table", description: "Quay lại Table" }
+      - { keyword: "wait_url", value: "/issues", description: "Đang ở Issues" }
+      - { keyword: "expect_text", target: "issues.pill(Issue Type)", value: "Issue Type:", description: "Bảng vẫn còn lọc", capture: true }
+
+  - id: "IL-020"
+    screen: "Danh sách công việc"
+    name: "Click dòng mở inspector"
+    expected: "Inspector bên phải hiện đúng mã card; URL /issues/<id>; dòng được highlight. (Ghi nhận: bấm dòng khi đang lọc ?search= thì tham số lọc bị bỏ khỏi URL, bảng về trang 1 không lọc)"
+    role: "user"
+    tags: ["smoke", "issues", "detail"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues" }
+      - { keyword: "store", target: "issues.first_row_code", value: "ma_dong_dau", description: "Lưu mã card ở dòng đầu" }
+      - { keyword: "click", target: "issues.first_row", description: "Bấm dòng đầu" }
+      - { keyword: "wait_url", value: "/issues/", description: "URL có id card" }
+      - { keyword: "expect_visible", target: "issue_detail.inspector", description: "Inspector hiển thị", capture: true }
+      - { keyword: "expect_text", target: "issue_detail.key", value: "${ma_dong_dau}", description: "Inspector đúng mã card" }
+      - { keyword: "expect_visible", target: "issues.selected_row", description: "Dòng được highlight" }
+      - { keyword: "expect_text", target: "issues.selected_row", value: "${ma_dong_dau}", description: "Dòng highlight đúng card" }
+
+  - id: "IL-021"
+    screen: "Danh sách công việc"
+    name: "Mở trực tiếp URL chi tiết"
+    expected: "Bảng + inspector mở đúng card ngay khi tải"
+    role: "user"
+    tags: ["issues", "detail"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở URL chi tiết trực tiếp" }
+      - { keyword: "expect_visible", target: "issue_detail.inspector", description: "Inspector hiển thị", capture: true }
+      - { keyword: "expect_text", target: "issue_detail.key", value: "${data.card.code}", description: "Đúng mã card" }
+      - { keyword: "expect_visible", target: "issues.table", description: "Bảng vẫn hiển thị bên trái" }
+
+  - id: "IL-024"
+    screen: "Danh sách công việc"
+    name: "Card đã xoá không hiển thị"
+    expected: "Tạo card → xoá → không còn ở Issues (tìm theo tiêu đề), Board, Gantt"
+    role: "user"
+    tags: ["issues", "e2e"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} xoa ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues" }
+      - { keyword: "fill", target: "issues.search", value: "${tieu_de}", description: "Tìm card vừa tạo" }
+      - { keyword: "press", target: "issues.search", value: "Enter", description: "Enter" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de})", description: "Mở inspector" }
+      - { keyword: "click", target: "issue_detail.more_actions", description: "Mở menu ⋯" }
+      - { keyword: "click", target: "issue_detail.menu_delete", description: "Chọn Delete issue", capture: false }
+      - { keyword: "click", target: "issue_detail.delete_confirm", description: "Xác nhận xoá", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue deleted)", description: "Toast đã xoá" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Tìm lại trên Issues" }
+      - { keyword: "expect_visible", target: "issues.empty", description: "Không còn trên Issues", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Board tải xong" }
+      - { keyword: "expect_hidden", target: "board.card_by_title(${tieu_de})", description: "Không còn trên Board" }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "wait_for", target: "gantt.grid", description: "Gantt tải xong" }
+      - { keyword: "expect_hidden", target: "gantt.row_by_title(${tieu_de})", description: "Không còn trên Gantt", capture: true }
+
+  - id: "IL-026"
+    screen: "Danh sách công việc"
+    name: "Mobile: inspector thành panel trượt"
+    expected: "375px: bấm dòng → mở trang chi tiết đầy đủ (?view=full) có nút Back to Issues; quay lại bảng. (Thực tế FE: mobile mở trang riêng thay vì panel trượt)"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["issues", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues trên mobile", capture: true }
+      - { keyword: "click", target: "issues.first_row", description: "Bấm dòng đầu", capture: false }
+      - { keyword: "wait_url", value: "view=full", description: "Mobile mở trang chi tiết đầy đủ" }
+      - { keyword: "expect_visible", target: "issue_detail.back", description: "Có nút Back to Issues", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "click", target: "issue_detail.back", description: "Bấm Back to Issues", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Quay lại bảng" }

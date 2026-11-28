@@ -1,0 +1,450 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 11_Comments (khu Activity trong inspector). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Bình luận được gửi lên card test (data.card) — tiêu đề bình luận có tiền tố "E2E" để dễ nhận.
+# Xoá bình luận dùng window.confirm → đặt keyword `dialog` TRƯỚC bước bấm Delete.
+# File mẫu trong data/files/. Case cần mail / thông báo realtime / file 10MB / 45 bình luận → README.
+# =====================================================================
+
+cases:
+  - id: "CMT-001"
+    screen: "Bình luận"
+    name: "Toolbar markdown chèn đúng cú pháp"
+    expected: "Bold **, Italic *, Strikethrough ~~, Bulleted \"- \", Numbered \"1. \", Table |, Quote \"> \", Code `, Link [](…)"
+    role: "user"
+    tags: ["comments", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card test" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "click", target: "comments.toolbar_button(Bold)", description: "Bấm Bold" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("**")) throw new Error("Bold không chèn **: " + el.value)', description: "Chèn **" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Italic)", description: "Bấm Italic" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("*")) throw new Error("Italic không chèn *")', description: "Chèn *" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Strikethrough)", description: "Bấm Strikethrough" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("~~")) throw new Error("Strikethrough không chèn ~~")', description: "Chèn ~~" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Bulleted list)", description: "Bấm Bulleted list" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("- ")) throw new Error("Bulleted không chèn - ")', description: "Chèn \"- \"" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Numbered list)", description: "Bấm Numbered list" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("1. ")) throw new Error("Numbered không chèn 1. ")', description: "Chèn \"1. \"" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Table)", description: "Bấm Table" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("|")) throw new Error("Table không chèn |")', description: "Chèn bảng |" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Quote)", description: "Bấm Quote" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("> ")) throw new Error("Quote không chèn > ")', description: "Chèn \"> \"" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Code)", description: "Bấm Code" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("`")) throw new Error("Code không chèn `")', description: "Chèn `" }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá" }
+      - { keyword: "click", target: "comments.toolbar_button(Link)", description: "Bấm Link" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("](")) throw new Error("Link không chèn [](…)")', description: "Chèn [text](url)", capture: true }
+
+  - id: "CMT-002"
+    screen: "Bình luận"
+    name: "Xem trước"
+    expected: "Markdown render đúng (đậm, link); rỗng → \"Nothing to preview\""
+    role: "user"
+    tags: ["comments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card test" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "**E2E dam** va [lien ket](https://example.com)", description: "Gõ markdown" }
+      - { keyword: "click", target: "comments.preview", description: "Bấm Preview", capture: false }
+      - { keyword: "js", target: "comments.composer", value: 'if (!el.querySelector("strong")) throw new Error("Preview không render chữ đậm"); if (!el.querySelector("a[href*=example]")) throw new Error("Preview không render link")', description: "Render đậm + link", capture: true }
+      - { keyword: "click", target: "comments.preview_back", description: "Quay lại Edit", capture: false }
+      - { keyword: "fill", target: "comments.textarea", value: "", description: "Xoá hết nội dung" }
+      - { keyword: "click", target: "comments.preview", description: "Bấm Preview khi rỗng", capture: false }
+      - { keyword: "expect_visible", target: "comments.nothing_to_preview", description: "Nothing to preview", capture: true }
+
+  - id: "CMT-003"
+    screen: "Bình luận"
+    name: "Gửi bình luận văn bản"
+    expected: "Toast \"Comment posted\"; bình luận xuất hiện trong Activity; editor trống; số bình luận +1"
+    role: "user"
+    tags: ["smoke", "comments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "wait_for", target: "comments.section", description: "Chờ khối Activity" }
+      - { keyword: "js", value: 'document.querySelectorAll("aside[aria-label=\"Issue detail\"] article").length', description: "Đếm bình luận hiện có" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E da kiem tra xong ${random:5}", description: "Gõ nội dung" }
+      - { keyword: "store", target: "comments.textarea", value: "noi_dung", description: "Lưu nội dung" }
+      - { keyword: "click", target: "comments.post", description: "Bấm Post comment", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Toast đã gửi", capture: true }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Bình luận xuất hiện" }
+      - { keyword: "js", value: 'const n = document.querySelectorAll("aside[aria-label=\"Issue detail\"] article").length; n', description: "Đếm lại" }
+      - { keyword: "note", value: "Số bình luận sau khi gửi: ${js}", description: "Ghi chú số bình luận" }
+
+  - id: "CMT-004"
+    screen: "Bình luận"
+    name: "Ctrl+Enter gửi, Enter xuống dòng"
+    expected: "Enter chỉ xuống dòng; Ctrl+Enter gửi bình luận 2 dòng"
+    role: "user"
+    tags: ["comments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card test" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "type", target: "comments.textarea", value: "E2E dong 1 ${random:4}", description: "Gõ dòng 1" }
+      - { keyword: "press", target: "comments.textarea", value: "Enter", description: "Nhấn Enter" }
+      - { keyword: "expect_hidden", target: "toast.by_text(Comment posted)", description: "Enter không gửi" }
+      - { keyword: "type", target: "comments.textarea", value: "E2E dong 2 ${random:4}", description: "Gõ dòng 2" }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!el.value.includes("\n")) throw new Error("Enter không xuống dòng")', description: "Có xuống dòng" }
+      - { keyword: "press", target: "comments.textarea", value: "Control+Enter", description: "Nhấn Ctrl+Enter" }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Ctrl+Enter gửi bình luận", capture: true }
+      - { keyword: "expect_visible", target: "comments.by_text(E2E dong 2)", description: "Bình luận 2 dòng xuất hiện" }
+
+  - id: "CMT-005"
+    screen: "Bình luận"
+    name: "Bình luận rỗng không file bị chặn"
+    expected: "Nút Post comment disabled khi trống / toàn khoảng trắng"
+    role: "user"
+    tags: ["comments", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "expect_disabled", target: "comments.post", description: "Trống → nút gửi khoá", capture: true }
+      - { keyword: "fill", target: "comments.textarea", value: "   ", description: "Gõ toàn khoảng trắng" }
+      - { keyword: "expect_disabled", target: "comments.post", description: "Khoảng trắng → vẫn khoá" }
+      - { keyword: "press", target: "comments.textarea", value: "Control+Enter", description: "Thử Ctrl+Enter" }
+      - { keyword: "expect_hidden", target: "toast.by_text(Comment posted)", description: "Không gửi" }
+
+  - id: "CMT-006"
+    screen: "Bình luận"
+    name: "Giới hạn 5000 ký tự"
+    expected: "5001 ký tự bị từ chối (FE báo hoặc BE 400 → toast lỗi); 5000 ký tự gửi được"
+    role: "user"
+    tags: ["comments", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "${data.len.s5001}", description: "Dán 5001 ký tự" }
+      - { keyword: "click", target: "comments.post", description: "Bấm Post comment", capture: false }
+      - { keyword: "expect_visible", target: "toast.error", description: "Bị từ chối (toast lỗi)", capture: true }
+      - { keyword: "expect_hidden", target: "toast.by_text(Comment posted)", description: "Không có toast thành công" }
+
+  - id: "CMT-007"
+    screen: "Bình luận"
+    name: "@mention thành viên"
+    expected: "Gõ @ → popup gợi ý thành viên board; chọn → chèn @<userCode>; gửi được (thông báo kiểm tra thủ công)"
+    role: "user"
+    tags: ["comments", "mention"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "type", target: "comments.textarea", value: "E2E mention ${random:4} @", description: "Gõ @", capture: false }
+      - { keyword: "expect_visible", target: "comments.mention_list", description: "Popup gợi ý hiển thị", capture: false }
+      - { keyword: "expect_visible", target: "comments.mention_option(${data.member.name})", description: "Gợi ý có thành viên khác (danh sách không gồm chính mình)", capture: false }
+      - { keyword: "type", target: "comments.textarea", value: "Mem", description: "Gõ tiếp để lọc còn thành viên cần chọn", capture: false }
+      - { keyword: "press", target: "comments.textarea", value: "Enter", description: "Enter chọn gợi ý đang active (popup đóng khi textarea mất focus nên không bấm chuột)", capture: false }
+      - { keyword: "js", target: "comments.textarea", value: 'if (!/@\S+/.test(el.value)) throw new Error("Không chèn @userCode: " + el.value)', description: "Đã chèn @userCode" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Gửi thành công", capture: true }
+      - { keyword: "expect_visible", target: "comments.by_text(E2E mention)", description: "Bình luận có mention hiển thị" }
+
+  - id: "CMT-008"
+    screen: "Bình luận"
+    name: "Mention người không thuộc board / mã không tồn tại"
+    expected: "\"@khongtontai\" gửi được như text thường, không lỗi"
+    role: "user"
+    tags: ["comments", "mention", "negative"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E @khongtontai ${random:4}", description: "Gõ mention không tồn tại" }
+      - { keyword: "store", target: "comments.textarea", value: "noi_dung", description: "Lưu nội dung" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Gửi thành công" }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Hiển thị như text thường", capture: true }
+
+  - id: "CMT-010"
+    screen: "Bình luận"
+    name: "Đính kèm nhiều định dạng"
+    expected: "Đính png + pdf + txt → gửi được; file hiện trong bình luận; tải pdf về đúng tên"
+    role: "user"
+    tags: ["comments", "attachments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E dinh kem nhieu dinh dang ${random:4}", description: "Gõ nội dung" }
+      - { keyword: "store", target: "comments.textarea", value: "noi_dung", description: "Lưu nội dung" }
+      - { keyword: "upload", target: "comments.file_input", value: "files/sample.png;files/sample.pdf;files/sample.txt", description: "Đính 3 file" }
+      - { keyword: "expect_count", target: "comments.chips", value: "3", description: "3 chip file", capture: true }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Gửi thành công" }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Bình luận hiển thị", capture: true }
+      - { keyword: "expect_attr", target: "comments.attachment_in_comment(sample.pdf)", value: "href", description: "File pdf có link tải (mở tab mới, không phải download event)", capture: true }
+
+  - id: "CMT-011"
+    screen: "Bình luận"
+    name: "Chỉ file không nội dung"
+    expected: "Chỉ đính 1 ảnh → gửi được"
+    role: "user"
+    tags: ["comments", "attachments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "upload", target: "comments.file_input", value: "files/sample.png", description: "Đính 1 ảnh, không gõ gì" }
+      - { keyword: "expect_count", target: "comments.chips", value: "1", description: "1 chip file" }
+      - { keyword: "expect_enabled", target: "comments.post", description: "Nút gửi bật" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Gửi thành công", capture: true }
+
+  - id: "CMT-012"
+    screen: "Bình luận"
+    name: "Giới hạn 10 file"
+    expected: "10 file OK; 11 file → FE báo \"You can attach up to 10 files.\""
+    role: "user"
+    tags: ["comments", "attachments", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card test" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "upload", target: "comments.file_input", value: "files/f01.txt;files/f02.txt;files/f03.txt;files/f04.txt;files/f05.txt;files/f06.txt;files/f07.txt;files/f08.txt;files/f09.txt;files/f10.txt", description: "Đính 10 file" }
+      - { keyword: "expect_count", target: "comments.chips", value: "10", description: "10 chip file", capture: true }
+      - { keyword: "expect_hidden", target: "comments.upload_error", description: "Không báo lỗi" }
+      - { keyword: "upload", target: "comments.file_input", value: "files/f11.txt", description: "Đính thêm file thứ 11" }
+      - { keyword: "expect_text", target: "comments.upload_error", value: "${data.messages.attachments.max_files}", description: "Báo tối đa 10 file", capture: true }
+      - { keyword: "expect_count", target: "comments.chips", value: "10", description: "Vẫn 10 file" }
+
+  - id: "CMT-014"
+    screen: "Bình luận"
+    name: "Định dạng không cho phép"
+    expected: "Đính .exe → FE báo \"Some files were skipped due to an unsupported type.\", không có chip"
+    role: "user"
+    tags: ["comments", "attachments", "negative"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card test" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "upload", target: "comments.file_input", value: "files/khong-hop-le.exe", description: "Đính file .exe" }
+      - { keyword: "expect_text", target: "comments.upload_error", value: "${data.messages.attachments.invalid_type}", description: "Báo định dạng không hỗ trợ", capture: true }
+      - { keyword: "expect_count", target: "comments.chips", value: "0", description: "File bị bỏ qua" }
+
+  - id: "CMT-016"
+    screen: "Bình luận"
+    name: "Sửa bình luận của mình"
+    expected: "Edit → đổi nội dung → Save: nội dung mới, nhãn \"edited\", toast \"Comment updated\""
+    role: "user"
+    tags: ["comments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E can sua ${random:5}", description: "Gõ bình luận" }
+      - { keyword: "store", target: "comments.textarea", value: "noi_dung", description: "Lưu nội dung" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Bình luận xuất hiện" }
+      - { keyword: "hover", target: "comments.by_text(${noi_dung})", description: "Rê chuột lên bình luận" }
+      - { keyword: "click", target: "comments.edit_button(${noi_dung})", description: "Bấm Edit", capture: false }
+      - { keyword: "fill", target: "comments.edit_textarea", value: "${noi_dung} da sua", description: "Đổi nội dung" }
+      - { keyword: "click", target: "comments.edit_save", description: "Bấm Save", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment updated)", description: "Toast đã cập nhật", capture: true }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung} da sua)", description: "Nội dung mới hiển thị" }
+      - { keyword: "expect_visible", target: "comments.edited_label", description: "Nhãn edited" }
+
+  - id: "CMT-017"
+    screen: "Bình luận"
+    name: "Xoá bình luận của mình"
+    expected: "Huỷ confirm → không xoá; Xác nhận → biến mất, toast \"Comment deleted\""
+    role: "user"
+    tags: ["comments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E can xoa ${random:5}", description: "Gõ bình luận" }
+      - { keyword: "store", target: "comments.textarea", value: "noi_dung", description: "Lưu nội dung" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Bình luận xuất hiện" }
+      - { keyword: "hover", target: "comments.by_text(${noi_dung})", description: "Rê chuột lên bình luận" }
+      - { keyword: "click", target: "comments.delete_button(${noi_dung})", description: "Bấm Delete", capture: false }
+      - { keyword: "click", target: "confirm.cancel", description: "Huỷ trong popup Delete comment", capture: false }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Huỷ → bình luận vẫn còn", capture: true }
+      - { keyword: "hover", target: "comments.by_text(${noi_dung})", description: "Rê chuột lên bình luận" }
+      - { keyword: "click", target: "comments.delete_button(${noi_dung})", description: "Bấm Delete", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận trong popup Delete comment (popup trong app, thay hộp confirm trình duyệt từ 11/2026)", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment deleted)", description: "Toast đã xoá", capture: true }
+      - { keyword: "expect_hidden", target: "comments.by_text(${noi_dung})", description: "Bình luận biến mất" }
+
+  - id: "CMT-018"
+    screen: "Bình luận"
+    name: "Không sửa/xoá bình luận người khác"
+    expected: "Tài khoản MEMBER không thấy nút Edit/Delete trên bình luận của người khác"
+    role: "member"
+    tags: ["comments", "permission"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở card test (MEMBER)" }
+      - { keyword: "wait_for", target: "comments.section", description: "Chờ khối Activity" }
+      - { keyword: "hover", target: "comments.first_item", description: "Rê chuột lên bình luận đầu (của người khác)", capture: true }
+      - { keyword: "expect_count", target: "comments.edit_buttons", value: "0", description: "Không có nút Edit trên bình luận người khác" }
+
+  - id: "CMT-019"
+    screen: "Bình luận"
+    name: "Comment SYSTEM hiển thị diff, không có nút sửa/xoá"
+    expected: "Sau khi sửa card: dòng \"updated this issue\" + diff; không có Edit/Delete"
+    role: "user"
+    tags: ["comments", "system"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt019 ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de})", description: "Mở inspector" }
+      - { keyword: "click", target: "issue_detail.inline_select(Priority)", description: "Mở Priority", capture: false }
+      - { keyword: "click", target: "select.option(High)", description: "Đổi sang High", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue updated successfully.)", description: "Đã lưu" }
+      - { keyword: "reload", description: "Tải lại để khu Activity cập nhật (FE không tự refetch sau inline edit)" }
+      - { keyword: "expect_visible", target: "comments.system_by_text(High)", description: "SYSTEM comment có diff ưu tiên", capture: true }
+      - { keyword: "hover", target: "comments.system", description: "Rê chuột lên SYSTEM comment" }
+      - { keyword: "expect_count", target: "comments.system_action_buttons", value: "0", description: "Không có Edit/Delete trên SYSTEM comment" }
+
+  - id: "CMT-021"
+    screen: "Bình luận"
+    name: "GUEST không bình luận được"
+    expected: "Không có editor, hiện thông báo read-only; vẫn đọc được bình luận"
+    role: "viewer"
+    tags: ["comments", "permission"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở card test (GUEST)" }
+      - { keyword: "expect_visible", target: "comments.readonly_notice", description: "Thông báo read-only", capture: true }
+      - { keyword: "expect_hidden", target: "comments.textarea", description: "Không có ô nhập" }
+      - { keyword: "expect_hidden", target: "comments.composer_open", description: "Không có nút mở editor" }
+      - { keyword: "expect_visible", target: "comments.section", description: "Vẫn đọc được khu Activity" }
+
+  - id: "CMT-022"
+    screen: "Bình luận"
+    name: "XSS trong bình luận"
+    expected: "`<img onerror>` và link javascript: không thực thi, hiển thị dạng text hoặc bị loại"
+    role: "user"
+    tags: ["comments", "security"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E xss ${random:4} <img src=x onerror=alert(1)> [x](javascript:alert(1))", description: "Gõ payload XSS" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Gửi thành công" }
+      - { keyword: "js", target: "comments.by_text(E2E xss)", value: 'if (el.querySelector("img[onerror]")) throw new Error("Còn img onerror"); const bad = [...el.querySelectorAll("a")].find(a => (a.getAttribute("href") || "").toLowerCase().startsWith("javascript:")); if (bad) throw new Error("Còn link javascript:")', description: "Payload không thực thi", capture: true }
+
+  - id: "CMT-025"
+    screen: "Bình luận"
+    name: "Tên file unicode / có khoảng trắng"
+    expected: "Đính \"bao cao thang 10 - ban cuoi (v2).txt\" → hiển thị và tải về đúng tên"
+    role: "user"
+    tags: ["comments", "attachments"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (tạo card riêng: danh sách bình luận chỉ hiển thị 20 mục đầu, không phân trang)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} cmt ${random:5}", description: "Nhập tiêu đề card riêng" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_cmt", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_cmt}", description: "Tìm card vừa tạo" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_cmt})", description: "Mở chi tiết card riêng", capture: false }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở ô bình luận" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E ten file dai ${random:4}", description: "Gõ nội dung" }
+      - { keyword: "store", target: "comments.textarea", value: "noi_dung", description: "Lưu nội dung" }
+      - { keyword: "upload", target: "comments.file_input", value: "files/bao cao thang 10 - ban cuoi (v2).txt", description: "Đính file tên có khoảng trắng/ngoặc" }
+      - { keyword: "expect_count", target: "comments.chips", value: "1", description: "1 chip file" }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "comments.by_text(${noi_dung})", description: "Bình luận hiển thị", capture: true }
+      - { keyword: "expect_text", target: "comments.by_text(${noi_dung})", value: "bao cao thang 10", description: "Tên file hiển thị giữ nguyên", capture: true }
+
+  - id: "CMT-027"
+    screen: "Bình luận"
+    name: "Editor trên mobile"
+    expected: "375px: mở editor, gõ, gửi được"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["comments", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card test (chỉ kiểm gửi được + toast, không cần thấy bình luận trong danh sách)" }
+      - { keyword: "scroll_to", target: "comments.composer_open", description: "Cuộn tới ô bình luận" }
+      - { keyword: "click", target: "comments.composer_open", description: "Mở editor" }
+      - { keyword: "fill", target: "comments.textarea", value: "E2E mobile ${random:4}", description: "Gõ nội dung", capture: true }
+      - { keyword: "click", target: "comments.post", description: "Gửi", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Comment posted)", description: "Gửi thành công", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }

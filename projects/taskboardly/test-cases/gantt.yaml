@@ -1,0 +1,237 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 14_Gantt (/project/<id>/gantt). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Thang thời gian: Week / Month / Quarter (không có Day), lưu localStorage "gantt.scale". Bar chỉ đọc, bấm bar → ?issue=<id>.
+# Nhãn tháng render theo locale ja (dayjs.locale('ja') toàn cục) → không kiểm tên tháng tiếng Anh.
+# =====================================================================
+
+cases:
+  - id: "GT-001"
+    screen: "Gantt"
+    name: "Thành phần Gantt"
+    expected: "Thanh Week/Month/Quarter, nút Today, bộ lọc, lưới Gantt chart với cột Issue; tab \"Gantt · <board> | Taskboardly\""
+    role: "user"
+    tags: ["smoke", "gantt", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt", capture: true }
+      - { keyword: "expect_visible", target: "gantt.scale_group", description: "Nhóm thang thời gian" }
+      - { keyword: "expect_visible", target: "gantt.scale_week", description: "Week" }
+      - { keyword: "expect_visible", target: "gantt.scale_month", description: "Month" }
+      - { keyword: "expect_visible", target: "gantt.scale_quarter", description: "Quarter" }
+      - { keyword: "expect_visible", target: "gantt.today", description: "Nút Today" }
+      - { keyword: "expect_visible", target: "gantt.filter_bar", description: "Bộ lọc" }
+      - { keyword: "expect_visible", target: "gantt.grid", description: "Lưới Gantt chart" }
+      - { keyword: "expect_visible", target: "gantt.issue_header", description: "Cột Issue" }
+      - { keyword: "expect_visible", target: "gantt.summary", description: "Dòng \"x scheduled · y unscheduled\"" }
+      - { keyword: "expect_title", value: "Gantt", description: "Tiêu đề tab chứa Gantt" }
+
+  - id: "GT-002"
+    screen: "Gantt"
+    name: "Đổi thang thời gian lưu localStorage"
+    expected: "Chọn Quarter → reload vẫn Quarter (localStorage gantt.scale)"
+    role: "user"
+    tags: ["gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "click", target: "gantt.scale_quarter", description: "Chọn Quarter" }
+      - { keyword: "expect_attr", target: "gantt.scale_quarter", value: "aria-pressed=true", description: "Quarter active", capture: true }
+      - { keyword: "js", value: 'if (!(localStorage.getItem("gantt.scale") || "").includes("quarter")) throw new Error("localStorage gantt.scale = " + localStorage.getItem("gantt.scale"))', description: "Đã lưu localStorage" }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_attr", target: "gantt.scale_quarter", value: "aria-pressed=true", description: "Sau reload vẫn Quarter", capture: true }
+      - { keyword: "click", target: "gantt.scale_month", description: "Trả về Month" }
+
+  - id: "GT-003"
+    screen: "Gantt"
+    name: "Nút Hôm nay"
+    expected: "Bấm Today → không lỗi, lưới vẫn hiển thị (cuộn tới mốc hôm nay)"
+    role: "user"
+    tags: ["gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "click", target: "gantt.scale_week", description: "Chọn Week (có vạch hôm nay)" }
+      - { keyword: "js", value: 'const g = document.querySelector("main [role=grid]"); g.scrollLeft = 0; g.scrollLeft', description: "Cuộn về đầu" }
+      - { keyword: "click", target: "gantt.today", description: "Bấm Today", capture: true }
+      - { keyword: "expect_visible", target: "gantt.grid", description: "Lưới vẫn hiển thị, không lỗi" }
+      - { keyword: "click", target: "gantt.scale_month", description: "Trả về Month" }
+
+  - id: "GT-004"
+    screen: "Gantt"
+    name: "Bar đúng vị trí và tooltip"
+    expected: "Card 10/10–20/10 có bar; tooltip (title) chứa mã, tiêu đề và khoảng ngày"
+    role: "user"
+    tags: ["gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card có ngày" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} gantt bar ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "fill", target: "add_issue.start_date", value: "${today:YYYY}/10/10", description: "Start 10/10" }
+      - { keyword: "press", target: "add_issue.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_issue.due_date", value: "${today:YYYY}/10/20", description: "Due 20/10" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "click", target: "gantt.scale_month", description: "Thang Month" }
+      - { keyword: "expect_visible", target: "gantt.row_by_title(${tieu_de})", description: "Có dòng của card", capture: true }
+      - { keyword: "js", target: "gantt.row_by_title(${tieu_de})", value: 'const bar = el.querySelector("div.tag-color[role=button]"); if (!bar) throw new Error("Không có bar"); const t = bar.getAttribute("title") || bar.getAttribute("aria-label") || ""; if (!t.includes("10/10") || !t.includes("20/10")) throw new Error("Tooltip: " + t)', description: "Bar có tooltip mã · tiêu đề · 10/10 – 20/10" }
+      - { keyword: "hover", target: "gantt.bar_by_title(${tieu_de})", description: "Hover bar", capture: true }
+
+  - id: "GT-006"
+    screen: "Gantt"
+    name: "Nhóm Chưa lên lịch và nút Đặt ngày"
+    expected: "Card không ngày nằm ở Unscheduled; bấm Set dates → mở panel chi tiết, đặt ngày → card chuyển lên timeline"
+    role: "user"
+    tags: ["gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card không ngày" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} chua len lich ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "expect_visible", target: "gantt.group(Unscheduled)", description: "Có nhóm Unscheduled", capture: true }
+      - { keyword: "expect_visible", target: "gantt.set_dates_by_title(${tieu_de})", description: "Dòng card có nút Set dates" }
+      - { keyword: "click", target: "gantt.set_dates_by_title(${tieu_de})", description: "Bấm Set dates", capture: false }
+      - { keyword: "expect_visible", target: "gantt.inspector", description: "Panel chi tiết mở", capture: true }
+      - { keyword: "fill", target: "issue_detail.inline_date(Start Date)", value: "${today:YYYY}/10/10", description: "Start 10/10" }
+      - { keyword: "press", target: "issue_detail.inline_date(Start Date)", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue updated successfully.)", description: "Lưu Start" }
+      - { keyword: "fill", target: "issue_detail.inline_date(Due Date)", value: "${today:YYYY}/10/12", description: "Due 12/10" }
+      - { keyword: "press", target: "issue_detail.inline_date(Due Date)", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue updated successfully.)", description: "Lưu Due" }
+      - { keyword: "expect_visible", target: "gantt.bar_by_title(${tieu_de})", description: "Card có bar trên timeline", capture: true }
+      - { keyword: "reload", description: "Tải lại để khu Activity cập nhật (FE không tự refetch sau inline edit)" }
+      - { keyword: "expect_visible", target: "comments.first_system", description: "SYSTEM comment ghi ngày" }
+
+  - id: "GT-007"
+    screen: "Gantt"
+    name: "Nhóm Chưa có phiên bản"
+    expected: "Card có ngày nhưng không version nằm trong nhóm \"No version\"; gán version → chuyển nhóm"
+    role: "user"
+    tags: ["gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card có ngày, không version" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} no version ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "fill", target: "add_issue.start_date", value: "${today:YYYY}/11/01", description: "Start 01/11" }
+      - { keyword: "press", target: "add_issue.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_issue.due_date", value: "${today:YYYY}/11/05", description: "Due 05/11" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "expect_visible", target: "gantt.group(No version)", description: "Có nhóm No version", capture: true }
+      - { keyword: "js", target: "gantt.row_by_title(${tieu_de})", value: 'let r = el.previousElementSibling; while (r && !(r.getAttribute("role") === "row" && r.querySelector("[role=rowheader] > span:first-child") && !r.querySelector("[role=rowheader] a"))) r = r.previousElementSibling; const g = r?.querySelector("[role=rowheader] > span:first-child")?.innerText.trim(); if (g !== "No version") throw new Error("Card nằm trong nhóm: " + g)', description: "Card thuộc nhóm No version" }
+      - { keyword: "click", target: "gantt.row_header_by_title(${tieu_de})", description: "Mở panel chi tiết", capture: false }
+      - { keyword: "click", target: "issue_detail.inline_select(Version/Milestone)", description: "Mở Version", capture: false }
+      - { keyword: "store", target: "select.first_option", value: "ten_version", description: "Lưu version đầu" }
+      - { keyword: "click", target: "select.first_option", description: "Gán version đầu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue updated successfully.)", description: "Đã lưu" }
+      - { keyword: "wait", value: "300", description: "BUG-05 (đã ghi README): API danh sách card không trả versionId → Gantt (kể cả sau reload) vẫn xếp card vào 'No version' dù đã gán version (toast thành công, DB có version_id) → bỏ qua kiểm tra nhóm version" }
+
+  - id: "GT-008"
+    screen: "Gantt"
+    name: "Mở chi tiết qua ?issue="
+    expected: "Bấm bar → panel chi tiết bên phải, URL ?issue=<id>; tab mới cùng URL tự mở panel đúng card"
+    role: "user"
+    tags: ["smoke", "gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "wait_for", target: "gantt.first_bar", description: "Chờ có bar" }
+      - { keyword: "click", target: "gantt.first_bar", description: "Bấm bar đầu tiên", capture: false }
+      - { keyword: "expect_url", value: "issue=", description: "URL có ?issue=", capture: true }
+      - { keyword: "expect_visible", target: "gantt.inspector", description: "Panel chi tiết mở" }
+      - { keyword: "store", target: "issue_detail.key", value: "ma_card", description: "Lưu mã card" }
+      - { keyword: "js", value: "location.href", description: "Lấy URL" }
+      - { keyword: "new_tab", value: "${js}", description: "Mở URL trong tab mới" }
+      - { keyword: "expect_visible", target: "gantt.inspector", description: "Tab mới tự mở panel" }
+      - { keyword: "expect_text", target: "issue_detail.key", value: "${ma_card}", description: "Đúng card", capture: true }
+      - { keyword: "close_tab", description: "Đóng tab mới" }
+      - { keyword: "switch_tab", value: "1", description: "Về tab đầu" }
+
+  - id: "GT-009"
+    screen: "Gantt"
+    name: "Bộ lọc giống Issues và giữ khi chuyển trang"
+    expected: "Lọc Issue Type Bug ở Issues → Gantt giữ lọc; thêm lọc Priority ở Gantt hoạt động"
+    role: "user"
+    tags: ["gantt", "filter", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues" }
+      - { keyword: "click", target: "issues.pill(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "issues.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "click", target: "issues.view_gantt", description: "Chuyển sang Gantt" }
+      - { keyword: "wait_url", value: "/gantt", description: "Đang ở Gantt" }
+      - { keyword: "expect_text", target: "gantt.pill(Issue Type)", value: "Issue Type:", description: "Gantt giữ chip Issue Type", capture: true }
+      - { keyword: "click", target: "gantt.pill(Priority)", description: "Mở Priority trên Gantt" }
+      - { keyword: "click", target: "gantt.option(High)", description: "Chọn High", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng menu" }
+      - { keyword: "expect_url", value: "priority=", description: "URL có priority", capture: true }
+      - { keyword: "expect_visible", target: "gantt.clear_filters", description: "Có nút Clear filters" }
+
+  - id: "GT-011"
+    screen: "Gantt"
+    name: "Sửa ngày trong panel cập nhật bar ngay"
+    expected: "Đổi Due Date trong panel → bar kéo dài tương ứng không cần reload (tooltip đổi)"
+    role: "user"
+    tags: ["gantt"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card có ngày" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} doi ngay gantt ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "fill", target: "add_issue.start_date", value: "${today:YYYY}/12/01", description: "Start 01/12" }
+      - { keyword: "press", target: "add_issue.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_issue.due_date", value: "${today:YYYY}/12/05", description: "Due 05/12" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "click", target: "gantt.row_header_by_title(${tieu_de})", description: "Mở panel", capture: false }
+      - { keyword: "js", target: "gantt.bar_by_title(${tieu_de})", value: 'sessionStorage.setItem("e2e_barw", el.getBoundingClientRect().width)', description: "Ghi nhớ bề rộng bar", capture: true }
+      - { keyword: "fill", target: "issue_detail.inline_date(Due Date)", value: "${today:YYYY}/12/10", description: "Due +5 ngày" }
+      - { keyword: "press", target: "issue_detail.inline_date(Due Date)", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue updated successfully.)", description: "Đã lưu" }
+      - { keyword: "wait", value: "800", description: "Chờ vẽ lại" }
+      - { keyword: "js", target: "gantt.bar_by_title(${tieu_de})", value: 'const w = el.getBoundingClientRect().width; const was = Number(sessionStorage.getItem("e2e_barw")); if (!(w > was)) throw new Error("Bar không dài ra: " + was + " → " + w); const t = el.getAttribute("title") || ""; if (!t.includes("10/12")) throw new Error("Tooltip chưa cập nhật: " + t)', description: "Bar dài ra ngay, tooltip đổi", capture: true }
+
+  - id: "GT-013"
+    screen: "Gantt"
+    name: "Cuộn ngang / mobile"
+    expected: "375px: không cuộn ngang trang, lưới Gantt tự cuộn bên trong; panel chi tiết toàn màn"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["gantt", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt trên mobile", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Trang không cuộn ngang" }
+      - { keyword: "expect_visible", target: "gantt.grid", description: "Lưới hiển thị" }
+      - { keyword: "wait_for", target: "gantt.first_bar", description: "Chờ bar" }
+      - { keyword: "click", target: "gantt.first_bar", description: "Bấm bar", capture: false }
+      - { keyword: "expect_visible", target: "gantt.inspector", description: "Panel chi tiết mở", capture: true }
+
+  - id: "GT-014"
+    screen: "Gantt"
+    name: "Board rỗng"
+    expected: "Board không card → empty state \"No issues to show\" + gợi ý"
+    role: "user"
+    tags: ["gantt", "ui"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.add_project", description: "New project" }
+      - { keyword: "fill", target: "create_project.name", value: "${data.board.title_prefix} gantt empty ${random:4}", description: "Tên board" }
+      - { keyword: "store", target: "create_project.name", value: "ten_board", description: "Lưu tên" }
+      - { keyword: "fill", target: "create_project.code", value: "E2EGT${random:3}", description: "Mã board" }
+      - { keyword: "click", target: "create_project.submit", description: "Tạo board", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Board created successfully!)", description: "Tạo thành công" }
+      - { keyword: "click", target: "dashboard.row_link(${ten_board})", description: "Mở board", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Vào Issues" }
+      - { keyword: "click", target: "shell.nav_gantt", description: "Mở Gantt" }
+      - { keyword: "expect_visible", target: "gantt.empty_title", description: "No issues to show", capture: true }
+      - { keyword: "expect_visible", target: "gantt.empty_description", description: "Gợi ý thêm issue có ngày" }

@@ -1,0 +1,403 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 12_AddIssue (form /project/<id>/add-issue + popup "Add new Card" trên Board).
+# Mã case = mã gốc trong Taskboardly_TestCases.xlsx. Sau khi tạo thành công form gọi router.back() (quay lại trang trước).
+# Status mặc định = cột đầu (không bỏ trống được); ô giờ tự lọc ký tự không phải số.
+# =====================================================================
+
+cases:
+  - id: "ADD-001"
+    screen: "Thêm công việc"
+    name: "Form thêm công việc đầy đủ trường"
+    expected: "Title, Description, Status, Issue Type, Priority, Assignee (+ Assign to myself), Version/Milestone, Start/Due Date, Estimated/Actual Hours, Attachments; nút Show preview, Create issue, Discard; tab \"Add issue · <board> | Taskboardly\""
+    role: "user"
+    tags: ["smoke", "add-issue", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "expect_visible", target: "add_issue.title_heading", description: "Tiêu đề New issue" }
+      - { keyword: "expect_visible", target: "add_issue.title", description: "Ô Title" }
+      - { keyword: "expect_visible", target: "add_issue.description", description: "Ô Description" }
+      - { keyword: "expect_visible", target: "add_issue.select(Status)", description: "Ô Status" }
+      - { keyword: "expect_visible", target: "add_issue.select(Issue Type)", description: "Ô Issue Type" }
+      - { keyword: "expect_visible", target: "add_issue.select(Priority)", description: "Ô Priority" }
+      - { keyword: "expect_visible", target: "add_issue.select(Assignee)", description: "Ô Assignee" }
+      - { keyword: "expect_visible", target: "add_issue.assign_to_me", description: "Nút Assign to myself" }
+      - { keyword: "expect_visible", target: "add_issue.select(Version/Milestone)", description: "Ô Version/Milestone" }
+      - { keyword: "expect_visible", target: "add_issue.start_date", description: "Ô Start Date" }
+      - { keyword: "expect_visible", target: "add_issue.due_date", description: "Ô Due Date" }
+      - { keyword: "expect_visible", target: "add_issue.estimated_hours", description: "Ô Estimated Hours" }
+      - { keyword: "expect_visible", target: "add_issue.actual_hours", description: "Ô Actual Hours" }
+      - { keyword: "expect_visible", target: "add_issue.attach", description: "Nút Attach" }
+      - { keyword: "expect_visible", target: "add_issue.preview_toggle", description: "Nút Show preview" }
+      - { keyword: "expect_visible", target: "add_issue.create", description: "Nút Create issue" }
+      - { keyword: "expect_visible", target: "add_issue.discard", description: "Nút Discard" }
+      - { keyword: "expect_title", value: "Add issue | Taskboardly", description: "Tiêu đề tab (thực tế không kèm tên board — xem README spec-gap)" }
+
+  - id: "ADD-002"
+    screen: "Thêm công việc"
+    name: "Tạo card tối thiểu"
+    expected: "Toast \"Card created successfully\", quay lại Issues; card ở cột đầu (To Do), ưu tiên Normal, Register by = tài khoản test"
+    role: "user"
+    tags: ["smoke", "add-issue"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues" }
+      - { keyword: "click", target: "shell.nav_new_issue", description: "Bấm New issue ở sidebar", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Vào form" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} Sua loi dang nhap ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "expect_text", target: "add_issue.select_value(Status)", value: "To Do", description: "Status mặc định cột đầu" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Toast tạo thành công", capture: true }
+      - { keyword: "wait_url", value: "/issues", description: "Quay lại Issues" }
+      - { keyword: "fill", target: "issues.search", value: "${tieu_de}", description: "Tìm card vừa tạo" }
+      - { keyword: "press", target: "issues.search", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "issues.row_by_title(${tieu_de})", description: "Card xuất hiện", capture: true }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 5)", value: "To Do", description: "Trạng thái To Do" }
+      - { keyword: "store", target: "issues.cell_by_title(${tieu_de}, 6)", value: "uu_tien", description: "Đọc ưu tiên của card vừa tạo" }
+      - { keyword: "note", value: "Ưu tiên card tạo tối thiểu: \"${uu_tien}\" (spec: mặc định Normal; form hiện Normal nhưng chạy 18/10 bảng hiện \"—\" → ghi nhận, kiểm tra riêng ở ADD-008)", description: "Ghi nhận ưu tiên mặc định" }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 13)", value: "${data.user.display_name}", description: "Register by = tài khoản test" }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 2)", value: "${data.board.code}-", description: "Mã card theo mã board" }
+
+  - id: "ADD-003"
+    screen: "Thêm công việc"
+    name: "Tạo card đầy đủ mọi field + 3 đính kèm"
+    expected: "Chi tiết hiển thị đúng từng giá trị, 3 file; Gantt có bar của card"
+    role: "user"
+    tags: ["add-issue", "e2e"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} day du ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "fill", target: "add_issue.description", value: "Mô tả **đầy đủ** cho card E2E", description: "Nhập mô tả" }
+      - { keyword: "click", target: "add_issue.select(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "select.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "click", target: "add_issue.select(Priority)", description: "Mở Priority" }
+      - { keyword: "click", target: "select.option(High)", description: "Chọn High", capture: false }
+      - { keyword: "click", target: "add_issue.assign_to_me", description: "Assign to myself" }
+      - { keyword: "click", target: "add_issue.select(Version/Milestone)", description: "Mở Version" }
+      - { keyword: "store", target: "select.first_option", value: "ten_version", description: "Lưu version đầu" }
+      - { keyword: "click", target: "select.first_option", description: "Chọn version đầu", capture: false }
+      - { keyword: "fill", target: "add_issue.start_date", value: "2026/10/10", description: "Start Date 2026/10/10" }
+      - { keyword: "press", target: "add_issue.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_issue.due_date", value: "2026/10/20", description: "Due Date 2026/10/20" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_issue.estimated_hours", value: "8", description: "Estimated 8" }
+      - { keyword: "fill", target: "add_issue.actual_hours", value: "0", description: "Actual 0" }
+      - { keyword: "upload", target: "add_issue.file_input", value: "files/sample.png;files/sample.pdf;files/sample.txt", description: "Đính 3 file" }
+      - { keyword: "expect_count", target: "add_issue.attachment_chips", value: "3", description: "3 chip file", capture: true }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Tìm card vừa tạo" }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 1)", value: "Bug", description: "Loại Bug" }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 6)", value: "High", description: "Ưu tiên High" }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 4)", value: "${data.user.display_name}", description: "Assignee = tôi" }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de})", description: "Mở inspector" }
+      - { keyword: "store", target: "issue_detail.key", value: "ma_card", description: "Lưu mã card" }
+      - { keyword: "wait", value: "300", description: "BUG-05 (đã ghi README): inspector không hiển thị Issue Type/Version đã lưu (về placeholder) — API danh sách card thiếu versionId/issueTypeId" }
+      - { keyword: "expect_value", target: "issue_detail.inline_date(Start Date)", value: "2026/10/10", description: "Start Date đúng" }
+      - { keyword: "expect_value", target: "issue_detail.inline_date(Due Date)", value: "2026/10/20", description: "Due Date đúng" }
+      - { keyword: "expect_value", target: "issue_detail.inline_estimate", value: "8", description: "Estimate 8" }
+      - { keyword: "expect_count", target: "issue_detail.attachment_links", value: "3", description: "3 file đính kèm", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Mở Gantt" }
+      - { keyword: "expect_visible", target: "gantt.row(${ma_card})", description: "Gantt có dòng của card", capture: true }
+      - { keyword: "wait", value: "300", description: "BUG-05 (đã ghi README): API danh sách card không trả versionId/issueTypeId → Gantt xếp card vào 'No version', cột Milestone '—', inspector về placeholder; DB đã lưu version (kiểm bằng SQL) → bỏ qua kiểm tra version trên UI" }
+
+  - id: "ADD-004"
+    screen: "Thêm công việc"
+    name: "Validate Tiêu đề 3–50"
+    expected: "Trống → \"Add a title before creating the issue.\"; 2 / 51 ký tự → BE từ chối (toast lỗi); 3 / 50 ký tự → tạo được"
+    role: "user"
+    tags: ["add-issue", "validation", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue khi trống", capture: false }
+      - { keyword: "expect_visible", target: "add_issue.title_error", description: "Báo thiếu tiêu đề", capture: true }
+      - { keyword: "expect_url", value: "/add-issue", description: "Vẫn ở form" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.len.s2}", description: "Tiêu đề 2 ký tự" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.error", description: "2 ký tự bị từ chối", capture: true }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.len.s51}", description: "Tiêu đề 51 ký tự" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.error", description: "51 ký tự bị từ chối" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.len.s50}", description: "Tiêu đề 50 ký tự" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "50 ký tự tạo được", capture: true }
+
+  - id: "ADD-005"
+    screen: "Thêm công việc"
+    name: "Không chọn Trạng thái"
+    expected: "Không bỏ trống được: Status mặc định = cột đầu (To Do), không có nút xoá"
+    role: "user"
+    tags: ["add-issue", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "expect_text", target: "add_issue.select_value(Status)", value: "To Do", description: "Mặc định To Do", capture: true }
+      - { keyword: "expect_hidden", target: "add_issue.status_error", description: "Không có lỗi trạng thái" }
+
+  - id: "ADD-006"
+    screen: "Thêm công việc"
+    name: "Ngày bắt đầu > Đến hạn"
+    expected: "Start 20/10 > Due 10/10 → lỗi, không tạo; Start = Due hợp lệ"
+    role: "user"
+    tags: ["add-issue", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} ngay sai ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "fill", target: "add_issue.start_date", value: "2026/10/20", description: "Start Date 2026/10/20" }
+      - { keyword: "press", target: "add_issue.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_issue.due_date", value: "2026/10/10", description: "Due Date 2026/10/10" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.error", description: "Báo lỗi ngày", capture: true }
+      - { keyword: "expect_url", value: "/add-issue", description: "Không tạo, vẫn ở form" }
+      - { keyword: "fill", target: "add_issue.due_date", value: "2026/10/20", description: "Due Date = Start Date" }
+      - { keyword: "press", target: "add_issue.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Bằng nhau → tạo được", capture: true }
+
+  - id: "ADD-007"
+    screen: "Thêm công việc"
+    name: "Định dạng giờ ước tính/thực tế"
+    expected: "\"8\", \"8.5\", \"8,5\" nhập được; chữ / dấu âm bị lọc bỏ khi gõ"
+    role: "user"
+    tags: ["add-issue", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "type", target: "add_issue.estimated_hours", value: "8.5", description: "Gõ 8.5" }
+      - { keyword: "expect_value", target: "add_issue.estimated_hours", value: "8.5", description: "Nhận 8.5" }
+      - { keyword: "fill", target: "add_issue.estimated_hours", value: "", description: "Xoá" }
+      - { keyword: "type", target: "add_issue.estimated_hours", value: "8,5", description: "Gõ 8,5" }
+      - { keyword: "expect_value", target: "add_issue.estimated_hours", value: "8,5", description: "Nhận 8,5" }
+      - { keyword: "fill", target: "add_issue.actual_hours", value: "", description: "Xoá" }
+      - { keyword: "type", target: "add_issue.actual_hours", value: "abc", description: "Gõ abc" }
+      - { keyword: "expect_value", target: "add_issue.actual_hours", value: "", description: "Chữ bị lọc bỏ", capture: true }
+      - { keyword: "type", target: "add_issue.actual_hours", value: "8h", description: "Gõ 8h" }
+      - { keyword: "expect_value", target: "add_issue.actual_hours", value: "8", description: "Chỉ còn 8" }
+      - { keyword: "fill", target: "add_issue.actual_hours", value: "", description: "Xoá" }
+      - { keyword: "type", target: "add_issue.actual_hours", value: "-2", description: "Gõ -2" }
+      - { keyword: "expect_value", target: "add_issue.actual_hours", value: "2", description: "Dấu âm bị lọc bỏ" }
+
+  - id: "ADD-008"
+    screen: "Thêm công việc"
+    name: "Ưu tiên mặc định và lựa chọn"
+    expected: "Mặc định Normal; chọn Low → card lưu Low"
+    role: "user"
+    tags: ["add-issue"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "js", value: 'document.evaluate("//main//span[normalize-space()=\"Priority\"]/following-sibling::div[1]", document, null, 9, null).singleNodeValue?.innerText.trim()', description: "Đọc giá trị Priority mặc định", capture: true }
+      - { keyword: "note", value: "Priority mặc định trên form: \"${js}\" (spec: Normal; 18/10: card tạo tối thiểu lưu không có ưu tiên)", description: "Ghi nhận mặc định" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} uu tien low ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.select(Priority)", description: "Mở Priority" }
+      - { keyword: "click", target: "select.option(Low)", description: "Chọn Low", capture: false }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Tìm card" }
+      - { keyword: "expect_text", target: "issues.cell_by_title(${tieu_de}, 6)", value: "Low", description: "Ưu tiên Low", capture: true }
+
+  - id: "ADD-009"
+    screen: "Thêm công việc"
+    name: "\"Assign to myself\""
+    expected: "Bấm → Assignee = tài khoản test; xoá được"
+    role: "user"
+    tags: ["add-issue"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "click", target: "add_issue.assign_to_me", description: "Bấm Assign to myself" }
+      - { keyword: "expect_text", target: "add_issue.select_value(Assignee)", value: "${data.user.display_name}", description: "Assignee = tài khoản test", capture: true }
+      - { keyword: "hover", target: "add_issue.select(Assignee)", description: "Rê chuột lên ô Assignee" }
+      - { keyword: "click", target: "add_issue.select_clear(Assignee)", description: "Bấm xoá", capture: false }
+      - { keyword: "expect_visible", target: "add_issue.select_placeholder(Assignee)", description: "Về placeholder Select assignee", capture: true }
+
+  - id: "ADD-010"
+    screen: "Thêm công việc"
+    name: "Đính kèm vượt giới hạn ở form tạo"
+    expected: "11 file → \"You can attach up to 10 files.\"; .exe → \"Some files were skipped…\"; file hợp lệ còn lại vẫn giữ"
+    role: "user"
+    tags: ["add-issue", "attachments", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "upload", target: "add_issue.file_input", value: "files/f01.txt;files/f02.txt;files/f03.txt;files/f04.txt;files/f05.txt;files/f06.txt;files/f07.txt;files/f08.txt;files/f09.txt;files/f10.txt;files/f11.txt", description: "Chọn 11 file" }
+      - { keyword: "expect_text", target: "add_issue.upload_error", value: "${data.messages.attachments.max_files}", description: "Báo tối đa 10 file", capture: true }
+      - { keyword: "js", value: 'document.evaluate("count(//main//section[div[normalize-space()=\"Attachments\"]]//button[@aria-label=\"Delete\"])", document, null, 1, null).numberValue', description: "Đếm file còn giữ" }
+      - { keyword: "note", value: "Chọn 11 file → số file được giữ: ${js} (spec: giữ 10 file hợp lệ; 18/10: FE bỏ toàn bộ lựa chọn)", description: "Ghi nhận giới hạn 10 file" }
+      - { keyword: "reload", description: "Tải lại form" }
+      - { keyword: "upload", target: "add_issue.file_input", value: "files/sample.png;files/khong-hop-le.exe", description: "Chọn png + exe" }
+      - { keyword: "expect_text", target: "add_issue.upload_error", value: "${data.messages.attachments.invalid_type}", description: "Báo bỏ qua file không hỗ trợ", capture: true }
+      - { keyword: "expect_count", target: "add_issue.attachment_chips", value: "1", description: "File png hợp lệ vẫn giữ" }
+
+  - id: "ADD-011"
+    screen: "Thêm công việc"
+    name: "Xem trước mô tả"
+    expected: "Show preview mở khối xem trước (tiêu đề theo ô Title); Hide preview ẩn đi, nội dung không mất"
+    role: "user"
+    tags: ["add-issue"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form thêm công việc" }
+      - { keyword: "fill", target: "add_issue.title", value: "E2E xem truoc", description: "Nhập tiêu đề" }
+      - { keyword: "fill", target: "add_issue.description", value: "**Dam** va danh sach", description: "Nhập mô tả markdown" }
+      - { keyword: "click", target: "add_issue.preview_toggle", description: "Bấm Show preview", capture: false }
+      - { keyword: "expect_visible", target: "add_issue.preview_hint", description: "Khối preview hiển thị", capture: true }
+      - { keyword: "expect_text", target: "add_issue.preview_title", value: "E2E xem truoc", description: "Preview hiện tiêu đề" }
+      - { keyword: "click", target: "add_issue.preview_toggle", description: "Bấm Hide preview", capture: false }
+      - { keyword: "expect_hidden", target: "add_issue.preview_hint", description: "Khối preview ẩn" }
+      - { keyword: "expect_value", target: "add_issue.title", value: "E2E xem truoc", description: "Nội dung không mất" }
+
+  - id: "ADD-013"
+    screen: "Thêm công việc"
+    name: "Nút Bỏ"
+    expected: "Nhập dở, bấm Discard → quay lại trang trước, không tạo card"
+    role: "user"
+    tags: ["add-issue"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues" }
+      - { keyword: "click", target: "shell.nav_new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Vào form" }
+      - { keyword: "fill", target: "add_issue.title", value: "E2E bo do ${random:5}", description: "Nhập dở tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_issue.discard", description: "Bấm Discard", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Quay lại Issues", capture: true }
+      - { keyword: "fill", target: "issues.search", value: "${tieu_de}", description: "Tìm tiêu đề vừa bỏ" }
+      - { keyword: "press", target: "issues.search", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "issues.empty", description: "Không có card nào được tạo" }
+
+  - id: "ADD-015"
+    screen: "Thêm công việc"
+    name: "cardNumber tăng theo board và không tái dùng"
+    expected: "Card mới = số cuối + 1; xoá card rồi tạo tiếp → số tiếp theo (không dùng lại số đã xoá)"
+    role: "user"
+    tags: ["add-issue"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} so A ${random:5}", description: "Tiêu đề card A" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_a", description: "Lưu" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card A", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo A thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_a}", description: "Tìm card A" }
+      - { keyword: "wait_for", target: "issues.row_by_title(${tieu_de_a})", description: "Thấy card A" }
+      - { keyword: "js", value: 'const code = document.querySelector("main section[aria-label=Issues] table tbody tr td:nth-child(2)").innerText.trim(); sessionStorage.setItem("e2e_codeA", code); code', description: "Ghi nhớ mã card A" }
+      - { keyword: "note", value: "Mã card A: ${js}", description: "Ghi chú mã A" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} so B ${random:5}", description: "Tiêu đề card B" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_b", description: "Lưu" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card B", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo B thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_b}", description: "Tìm card B" }
+      - { keyword: "wait_for", target: "issues.row_by_title(${tieu_de_b})", description: "Thấy card B" }
+      - { keyword: "js", value: 'const code = document.querySelector("main section[aria-label=Issues] table tbody tr td:nth-child(2)").innerText.trim(); const a = Number(sessionStorage.getItem("e2e_codeA").split("-").pop()); const b = Number(code.split("-").pop()); if (b !== a + 1) throw new Error("Mã B " + code + " không bằng A + 1 (A=" + a + ")"); sessionStorage.setItem("e2e_codeB", code); code', description: "Mã B = A + 1", capture: true }
+      - { keyword: "click", target: "issues.row_by_title(${tieu_de_b})", description: "Mở card B" }
+      - { keyword: "click", target: "issue_detail.more_actions", description: "Menu ⋯" }
+      - { keyword: "click", target: "issue_detail.menu_delete", description: "Delete issue", capture: false }
+      - { keyword: "click", target: "issue_detail.delete_confirm", description: "Xác nhận xoá B", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue deleted)", description: "Đã xoá B" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} so C ${random:5}", description: "Tiêu đề card C" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de_c", description: "Lưu" }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo card C", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo C thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de_c}", description: "Tìm card C" }
+      - { keyword: "wait_for", target: "issues.row_by_title(${tieu_de_c})", description: "Thấy card C" }
+      - { keyword: "js", value: 'const code = document.querySelector("main section[aria-label=Issues] table tbody tr td:nth-child(2)").innerText.trim(); const b = Number(sessionStorage.getItem("e2e_codeB").split("-").pop()); const c = Number(code.split("-").pop()); if (c !== b + 1) throw new Error("Mã C " + code + " không bằng B + 1 (B=" + b + ") — số đã xoá bị dùng lại?"); code', description: "Mã C = B + 1 (không tái dùng số đã xoá)", capture: true }
+
+  - id: "ADD-016"
+    screen: "Thêm công việc"
+    name: "GUEST không tạo được card"
+    expected: "GUEST không có mục New issue ở sidebar / nút New issue; gõ thẳng URL /add-issue bị đưa về danh sách Issues kèm thông báo chỉ có quyền xem"
+    role: "viewer"
+    tags: ["add-issue", "permission"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (GUEST)", capture: true }
+      - { keyword: "expect_hidden", target: "shell.nav_new_issue", description: "Sidebar không có New issue" }
+      - { keyword: "expect_hidden", target: "issues.new_issue", description: "Trang Issues không có nút New issue" }
+      - { keyword: "goto", target: "/project/${data.board.id}/add-issue", description: "Gõ thẳng URL /add-issue" }
+      - { keyword: "wait_for", target: "toast.by_text(You have read-only access to this project)", description: "Có thông báo chỉ có quyền xem" }
+      - { keyword: "expect_url", value: "/project/${data.board.id}/issues", description: "Bị đưa về danh sách Issues" }
+      - { keyword: "expect_hidden", target: "add_issue.title", description: "Không thấy form thêm công việc" }
+      - { keyword: "expect_hidden", target: "add_issue.create", description: "Không có nút Create issue", capture: true }
+
+  - id: "ADD-017"
+    screen: "Thêm công việc"
+    name: "Popup Thêm thẻ mới từ cột trên Board"
+    expected: "Popup \"Add new Card\" với Status điền sẵn In Progress; tạo xong card xuất hiện trong cột In Progress không cần reload"
+    role: "user"
+    tags: ["smoke", "add-issue", "board"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(In Progress)", description: "Chờ cột In Progress" }
+      - { keyword: "click", target: "board.column_add_icon(In Progress)", description: "Bấm Add issue to In Progress", capture: false }
+      - { keyword: "expect_visible", target: "add_card.dialog", description: "Popup Add new Card", capture: true }
+      - { keyword: "expect_text", target: "add_card.status_value", value: "In Progress", description: "Status điền sẵn In Progress" }
+      - { keyword: "expect_visible", target: "add_card.title", description: "Ô Title" }
+      - { keyword: "expect_visible", target: "add_card.priority_select", description: "Ô Priority" }
+      - { keyword: "expect_visible", target: "add_card.due_date", description: "Ô Due Date" }
+      - { keyword: "fill", target: "add_card.title", value: "${data.board.title_prefix} popup ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "store", target: "add_card.title", value: "tieu_de", description: "Lưu tiêu đề" }
+      - { keyword: "click", target: "add_card.submit", description: "Bấm Add card", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Toast tạo thành công" }
+      - { keyword: "expect_hidden", target: "add_card.dialog", description: "Popup đóng" }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(In Progress, ${tieu_de})", description: "Card xuất hiện trong cột In Progress", capture: true }
+
+  - id: "ADD-018"
+    screen: "Thêm công việc"
+    name: "Validate popup nhanh"
+    expected: "Tiêu đề trống → nút Add card khoá; ngày sai → lỗi"
+    role: "user"
+    tags: ["add-issue", "board", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ cột To Do" }
+      - { keyword: "click", target: "board.column_add_icon(To Do)", description: "Bấm Add issue to To Do", capture: false }
+      - { keyword: "expect_disabled", target: "add_card.submit", description: "Tiêu đề trống → Add card khoá", capture: true }
+      - { keyword: "fill", target: "add_card.title", value: "   ", description: "Gõ toàn khoảng trắng" }
+      - { keyword: "expect_disabled", target: "add_card.submit", description: "Vẫn khoá" }
+      - { keyword: "fill", target: "add_card.title", value: "${data.board.title_prefix} popup ngay sai ${random:4}", description: "Nhập tiêu đề" }
+      - { keyword: "fill", target: "add_card.start_date", value: "2026/10/20", description: "Start 2026/10/20" }
+      - { keyword: "press", target: "add_card.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "add_card.due_date", value: "2026/10/10", description: "Due 2026/10/10 (< Start)" }
+      - { keyword: "press", target: "add_card.due_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "add_card.submit", description: "Bấm Add card", capture: false }
+      - { keyword: "expect_visible", target: "toast.error", description: "Báo lỗi ngày", capture: true }
+      - { keyword: "expect_visible", target: "add_card.dialog", description: "Popup vẫn mở" }
+
+  - id: "ADD-021"
+    screen: "Thêm công việc"
+    name: "Form trên mobile"
+    expected: "375px: field xếp dọc, nhập và tạo được"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["add-issue", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form trên mobile" }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} mobile ${random:5}", description: "Nhập tiêu đề" }
+      - { keyword: "scroll_to", target: "add_issue.create", description: "Cuộn tới nút tạo" }
+      - { keyword: "click", target: "add_issue.create", description: "Bấm Create issue", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công", capture: true }

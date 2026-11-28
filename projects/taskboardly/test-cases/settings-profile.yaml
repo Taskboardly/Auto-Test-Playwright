@@ -1,0 +1,161 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 19_Profile (/settings?tab=profile). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Email chỉ là chữ (không có input). Tên hiển thị đổi trong case được trả lại cuối case.
+# =====================================================================
+
+cases:
+  - id: "PRF-001"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Tab Hồ sơ hiển thị đủ"
+    expected: "3 tab Profile/Password/Notifications; avatar + Change photo; Email (chỉ đọc); User code; Display name; Phone; Joined; Save changes; tab \"Account settings | Taskboardly\""
+    role: "user"
+    tags: ["smoke", "account", "profile", "ui"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở Cài đặt tài khoản", capture: true }
+      - { keyword: "expect_visible", target: "settings.title", description: "Tiêu đề Account settings" }
+      - { keyword: "expect_visible", target: "settings.tab_profile", description: "Tab Profile" }
+      - { keyword: "expect_visible", target: "settings.tab_password", description: "Tab Password" }
+      - { keyword: "expect_visible", target: "settings.tab_notifications", description: "Tab Notifications" }
+      - { keyword: "expect_text", target: "settings.tab_active", value: "Profile", description: "Profile đang active" }
+      - { keyword: "expect_visible", target: "settings_profile.avatar_button", description: "Avatar / Change photo" }
+      - { keyword: "expect_text", target: "settings_profile.email_value", value: "${env.E2E_USER_NAME}", description: "Email hiển thị (chỉ đọc)" }
+      - { keyword: "expect_visible", target: "settings_profile.display_name", description: "Ô Display name" }
+      - { keyword: "expect_visible", target: "settings_profile.phone", description: "Ô Phone number" }
+      - { keyword: "expect_visible", target: "settings_profile.save", description: "Nút Save changes" }
+      - { keyword: "expect_title", value: "Account settings | Taskboardly", description: "Tiêu đề tab" }
+
+  - id: "PRF-002"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Đổi tên hiển thị"
+    expected: "Toast \"Profile updated successfully.\"; tên mới ở chân sidebar ngay; trả lại tên cũ"
+    role: "user"
+    tags: ["smoke", "account", "profile"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "store", target: "settings_profile.display_name", value: "ten_cu", description: "Lưu tên cũ" }
+      - { keyword: "fill", target: "settings_profile.display_name", value: "${ten_cu} E2E", description: "Đổi tên" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save changes" }
+      - { keyword: "expect_visible", target: "toast.by_text(Profile updated successfully.)", description: "Toast cập nhật", capture: true }
+      - { keyword: "expect_text", target: "shell.account_name", value: "${ten_cu} E2E", description: "Sidebar hiện tên mới" }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_value", target: "settings_profile.display_name", value: "${ten_cu} E2E", description: "Tên mới đã lưu" }
+      - { keyword: "fill", target: "settings_profile.display_name", value: "${ten_cu}", description: "Trả lại tên cũ" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save changes" }
+      - { keyword: "expect_visible", target: "toast.by_text(Profile updated successfully.)", description: "Đã khôi phục", capture: true }
+
+  - id: "PRF-003"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Validate tên hiển thị ≥2"
+    expected: "Trống / toàn khoảng trắng → bắt buộc; 1 ký tự → \"Display name must be at least 2 characters.\"; 2 ký tự OK"
+    role: "user"
+    tags: ["account", "profile", "validation"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "store", target: "settings_profile.display_name", value: "ten_cu", description: "Lưu tên cũ" }
+      - { keyword: "fill", target: "settings_profile.display_name", value: "", description: "Xoá trắng" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save" }
+      - { keyword: "expect_visible", target: "settings_profile.display_name_error", description: "Báo lỗi khi trống", capture: true }
+      - { keyword: "fill", target: "settings_profile.display_name", value: "   ", description: "Toàn khoảng trắng" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save" }
+      - { keyword: "expect_visible", target: "settings_profile.display_name_error", description: "Báo lỗi khi toàn khoảng trắng" }
+      - { keyword: "fill", target: "settings_profile.display_name", value: "A", description: "1 ký tự" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save" }
+      - { keyword: "expect_text_exact", target: "settings_profile.display_name_error", value: "${data.messages.account.display_name_min}", description: "Lỗi tối thiểu 2 ký tự", capture: true }
+      - { keyword: "fill", target: "settings_profile.display_name", value: "${ten_cu}", description: "Trả lại tên cũ" }
+      - { keyword: "expect_hidden", target: "settings_profile.display_name_error", description: "Hết lỗi" }
+
+  - id: "PRF-004"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Số điện thoại"
+    expected: "\"0912345678\" lưu được (FE không có rule SĐT — ghi nhận với dev)"
+    role: "user"
+    tags: ["account", "profile", "validation"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "store", target: "settings_profile.phone", value: "sdt_cu", description: "Lưu SĐT cũ" }
+      - { keyword: "fill", target: "settings_profile.phone", value: "0912345678", description: "Nhập SĐT hợp lệ" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save" }
+      - { keyword: "expect_visible", target: "toast.by_text(Profile updated successfully.)", description: "Lưu được", capture: true }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_value", target: "settings_profile.phone", value: "0912345678", description: "SĐT đã lưu" }
+      - { keyword: "fill", target: "settings_profile.phone", value: "${sdt_cu}", description: "Trả lại SĐT cũ" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save" }
+      - { keyword: "expect_visible", target: "toast.by_text(Profile updated successfully.)", description: "Đã khôi phục" }
+
+  - id: "PRF-005"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Upload avatar hợp lệ"
+    expected: "Chọn png → toast \"Avatar updated successfully.\"; ảnh hiển thị ngay"
+    role: "user"
+    tags: ["account", "profile", "upload"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "upload", target: "settings_profile.avatar_file", value: "files/avatar.png", description: "Chọn ảnh avatar.png" }
+      - { keyword: "expect_visible", target: "toast.by_text(Avatar updated successfully.)", description: "Toast cập nhật avatar", capture: true }
+      - { keyword: "expect_visible", target: "settings_profile.avatar_img", description: "Ảnh đại diện hiển thị" }
+      - { keyword: "upload", target: "settings_profile.avatar_file", value: "files/sample.jpg", description: "Đổi sang ảnh jpg" }
+      - { keyword: "expect_visible", target: "toast.by_text(Avatar updated successfully.)", description: "Jpg cũng được", capture: true }
+
+  - id: "PRF-006"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Upload file không phải ảnh"
+    expected: "Chọn pdf → lỗi \"Only JPG, PNG, WEBP or GIF images are supported.\"; không upload"
+    role: "user"
+    tags: ["account", "profile", "upload", "negative"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "upload", target: "settings_profile.avatar_file", value: "files/sample.pdf", description: "Chọn file pdf" }
+      - { keyword: "expect_text", target: "settings_profile.avatar_error", value: "${data.messages.image_upload.invalid_type}", description: "Báo chỉ hỗ trợ ảnh", capture: true }
+      - { keyword: "expect_hidden", target: "toast.by_text(Avatar updated successfully.)", description: "Không có toast thành công" }
+
+  - id: "PRF-008"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Email không sửa được"
+    expected: "Email là chữ chỉ đọc, không có ô nhập email"
+    role: "user"
+    tags: ["account", "profile", "security"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "expect_visible", target: "settings_profile.email_value", description: "Email hiển thị dạng chữ", capture: true }
+      - { keyword: "expect_hidden", target: "settings_profile.email_input", description: "Không có input email" }
+
+  - id: "PRF-009"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Lưu khi không thay đổi"
+    expected: "Bấm Save ngay khi mở → không toast lỗi, dữ liệu không đổi"
+    role: "user"
+    tags: ["account", "profile"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "store", target: "settings_profile.display_name", value: "ten_cu", description: "Lưu tên" }
+      - { keyword: "click", target: "settings_profile.save", description: "Save ngay" }
+      - { keyword: "expect_hidden", target: "toast.error", description: "Không có toast lỗi", capture: true }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_value", target: "settings_profile.display_name", value: "${ten_cu}", description: "Tên không đổi" }
+
+  - id: "PRF-012"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Tab giữ trên URL"
+    expected: "Chuyển tab Password → ?tab=password; reload vẫn ở Password"
+    role: "user"
+    tags: ["account", "profile"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở tab Profile" }
+      - { keyword: "click", target: "settings.tab_password", description: "Chuyển sang Password", capture: false }
+      - { keyword: "expect_url", value: "tab=password", description: "URL có ?tab=password", capture: true }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_text", target: "settings.tab_active", value: "Password", description: "Vẫn ở tab Password" }
+      - { keyword: "expect_visible", target: "settings_password.new_password", description: "Form mật khẩu hiển thị" }
+
+  - id: "PRF-013"
+    screen: "Cài đặt tài khoản – Hồ sơ"
+    name: "Mobile"
+    expected: "375px: tab segmented gọn, form 1 cột, không cuộn ngang"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["account", "profile", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/settings?tab=profile", description: "Mở Cài đặt trên mobile", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "expect_visible", target: "settings.tabs", description: "Tab hiển thị" }
+      - { keyword: "expect_visible", target: "settings_profile.display_name", description: "Form hiển thị" }

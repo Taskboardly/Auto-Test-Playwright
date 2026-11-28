@@ -1,0 +1,179 @@
+# Từ điển phần tử — khung ứng dụng + Dashboard + popup tạo/nhân bản/dự án mẫu + thông báo + 404.
+# Nguồn: FE/components/layout/*, FE/app/(main)/dashboard, FE/components/shared/popup/*, FE/app/(main)/notifications.
+# UI mặc định tiếng Anh (FE/i18n/locales/en.ts). Dùng cho case có Role = user.
+
+# --- Khung ứng dụng: sidebar trái (aside aria-label="Taskboardly"), docked khi ≥1024px ---
+shell:
+  main: "main"
+  sidebar: "aside[aria-label='Taskboardly']"
+  sidebar_overlay: "div[role='dialog'][aria-modal='true']:has(> aside[aria-label='Taskboardly'])"   # <1024px, khi bấm Show sidebar
+  sidebar_backdrop: "div.fixed.inset-0.z-50 > div[aria-hidden='true']"
+  board_title: "aside[aria-label='Taskboardly'] > div:first-child div.truncate"                     # tên board hiện tại / "Workspace"
+  hide_sidebar: "aside button[aria-label='Hide sidebar']"
+  show_sidebar: "main button[aria-label='Show sidebar']"
+  search: "aside form[role='search'] input[aria-label='Search issues']"                        # chỉ có trên /project/*
+  search_clear: "aside form[role='search'] button[aria-label='Clear search']"
+  search_shortcut: "aside form[role='search'] kbd"                                             # "Ctrl K"
+  nav_home: "aside nav a:has-text('Home')"
+  nav_issues: "aside nav a:has-text('Issues')"
+  nav_board: "aside nav a[href$='/board']"
+  nav_gantt: "aside nav a[href$='/gantt']"
+  nav_new_issue: "aside nav a:has-text('New issue')"
+  nav_ai: "aside nav button:has-text('AI Assistant')"
+  nav_all_projects: "aside nav a[href='/dashboard']"
+  nav_notifications: "aside nav button[aria-haspopup='dialog']"                                # chuông; aria-label "Open notifications (N)"
+  nav_notifications_badge: "aside nav button[aria-haspopup='dialog'] span.bg-accent"
+  nav_active: "aside nav a[aria-current='page']"
+  projects_label: "aside :text-is('Projects')"
+  project_link: { css: "aside nav a[title='{0}']" }                                            # {0} = tên board
+  project_settings: "aside a[href$='/settings']:has-text('settings')"                          # "{CODE} settings"
+  account_button: "aside button.ant-dropdown-trigger"                                          # aria-label đổi theo ngôn ngữ (Account / Tài khoản)
+  account_name: "aside button[aria-label='Account'] span.truncate.font-semibold"             # tên hiển thị (avatar chữ cái đầu cũng font-semibold nhưng không truncate)
+  theme_toggle: "aside button:has(svg.lucide-moon), aside button:has(svg.lucide-sun)"
+  theme_to_dark: "aside button:has(svg.lucide-moon)"                                           # icon mặt trăng (nhãn đổi theo ngôn ngữ)
+  theme_to_light: "aside button:has(svg.lucide-sun)"
+  html_dark: "html[data-theme='dark']"                                                         # theme ghi vào data-theme, không phải class
+
+# --- Menu tài khoản (antd Dropdown, mở bằng click nút Account) ---
+account_menu:
+  menu: ".ant-dropdown:not(.ant-dropdown-hidden) ul[role='menu']"
+  personal_settings: { role: menuitem, name: "Personal settings" }
+  notifications: ".ant-dropdown:not(.ant-dropdown-hidden) li[role='menuitem']:has-text('Notifications')"
+  language: ".ant-dropdown:not(.ant-dropdown-hidden) [role='menuitem']:has-text('Language'), .ant-dropdown:not(.ant-dropdown-hidden) [role='menuitem']:has-text('Ngôn ngữ')"      # submenu title (div role=menuitem), mở khi hover
+  lang_en: ".ant-dropdown-menu-submenu-popup:not(.ant-dropdown-menu-submenu-hidden) [role='menuitem']:has-text('English')"
+  lang_vi: ".ant-dropdown-menu-submenu-popup:not(.ant-dropdown-menu-submenu-hidden) [role='menuitem']:has-text('Tiếng Việt')"
+  lang_checked: ".ant-dropdown-menu-submenu-popup li:has(svg.lucide-check)"
+  logout: { role: menuitem, name: "Logout" }
+
+# --- Trang Dashboard /dashboard ---
+dashboard:
+  title: "main h1:text-is('All projects')"
+  title_vi: "main h1:text-is('Tất cả dự án')"
+  subtitle: "main h1 + div"                                                                    # "N projects" / "Projects you are a member of."
+  add_project: "#add-new-board-btn"                                                            # "New project"
+  sample_project: "#create-sample-board-btn"                                                   # "Sample project"
+  filter: "main input[type='search'][aria-label='Filter projects']"                            # chỉ khi có ≥1 board
+  empty_title: "main b:text-is('No boards yet')"
+  empty_sample_btn: "main button:text-is('Sample project')"                                    # nút trong empty state
+  empty_new_btn: "main button:text-is('New project')"
+  no_match_title: "main b:has-text('No projects match')"
+  no_match_title_for: { css: "main b:text-is('No projects match \"{0}\"')" }
+  no_match_hint: "main p:text-is('Try the project name or its code, for example WEB.')"
+  load_failed_title: "main b:text-is('Could not load projects')"
+  retry: "main button:text-is('Retry')"
+  group: { css: "main section:has(> div > span:text-is('{0}'))" }                              # "Projects you manage" | "Projects you are in" | "All projects"
+  group_rows: { css: "main section:has(> div > span:text-is('{0}')) div.group:has(a[href^='/project/'])" }
+  group_row: { css: "main section:has(> div > span:text-is('{0}')) a[href^='/project/']:text-is('{1}')" }   # dashboard.group_row(Projects you manage, Tên board)
+  rows: "main div.group:has(> div > a[href^='/project/'])"
+  row_by_name: { css: "main div.group:has(> div > a[href^='/project/']:text-is('{0}'))" }
+  row_link: { css: "main a[href^='/project/']:text-is('{0}')" }                                # link tên board → /project/<id>/issues
+  row_code_tile: { css: "main div.group:has(> div > a:text-is('{0}')) > span[aria-hidden='true']" }
+  row_description: { css: "main a[href^='/project/']:text-is('{0}') + p" }
+  row_type_tag: { css: "main div.group:has(> div > a:text-is('{0}')) span:text-is('Private'), main div.group:has(> div > a:text-is('{0}')) span:text-is('Public')" }
+  row_members: { css: "main div.group:has(> div > a:text-is('{0}')) span[title*='member']" }
+  row_columns: { css: "main div.group:has(> div > a:text-is('{0}')) span[title*='column']" }
+  row_updated: { css: "main div.group:has(> div > a:text-is('{0}')) time" }
+  row_duplicate: { css: "main div.group:has(> div > a:text-is('{0}')) button[aria-label='Duplicate board']" }   # opacity 0 tới khi hover
+  private_tag: "main span:text-is('Private')"
+
+# --- Banner lời mời đang chờ trên Dashboard (chỉ khi có lời mời PENDING) ---
+invitations_banner:
+  root: "main section:has(> div > span:text-is('Pending invitations'))"
+  title: "main span:text-is('Pending invitations')"
+  hint: "main section:has(> div > span:text-is('Pending invitations')) > div:nth-child(2) > p"
+  collapse: "main button[aria-label='Hide invitations']"
+  expand: "main button[aria-label='Show invitations']"
+  dismiss: "main button[aria-label='Dismiss invitations']"
+  rows: "main section:has(> div > span:text-is('Pending invitations')) > div:nth-child(2) > div"
+  row_by_board: { css: "main section:has(> div > span:text-is('Pending invitations')) > div:nth-child(2) > div:has(p:has-text('{0}'))" }
+  row_accept: { css: "main section:has(> div > span:text-is('Pending invitations')) div:has(> div p:has-text('{0}')) button:text-is('Accept')" }
+  row_decline: { css: "main section:has(> div > span:text-is('Pending invitations')) div:has(> div p:has-text('{0}')) button:text-is('Decline')" }
+
+# --- Popup Tạo dự án (modal tuỳ biến, form#create-board-form) ---
+create_project:
+  dialog: "[role='dialog']:has(#create-board-form)"
+  title: "[role='dialog']:has(#create-board-form) h3:text-is('New project')"
+  description: "[role='dialog']:has(#create-board-form) p:text-is('A project gets its own board, issues and members.')"
+  close: "[role='dialog']:has(#create-board-form) button[aria-label='Close']"
+  name: "#create-board-form input[name='title']"                                               # placeholder "For example: Mobile app"
+  name_error: "#create-board-form div.space-y-1:has(> div > input[name='title']) > p.text-danger"
+  code: "#create-board-form input[name='boardCode']"                                           # tự điền từ tên tới khi sửa tay
+  code_error: "#create-board-form div.space-y-1:has(> div > input[name='boardCode']) > p.text-danger"
+  code_hint: "#create-board-form p:text-is('Prefix of every issue key in this project, for example WEB-12.')"
+  cancel: "#create-board-form button[type='button']"                                           # "Cancel"
+  submit: "#create-board-form button[type='submit']"                                           # "Create project"
+
+# --- Popup Nhân bản board (form#duplicate-board-form) ---
+duplicate_project:
+  dialog: "[role='dialog']:has(#duplicate-board-form)"
+  title: "[role='dialog']:has(#duplicate-board-form) h3:text-is('Duplicate board')"
+  description: "#duplicate-board-form > p"                                                     # 'Create a new board with the same … as "<tên gốc>" …'
+  close: "[role='dialog']:has(#duplicate-board-form) button[aria-label='Close']"
+  name: "#duplicate-board-form input[name='title']"                                            # điền sẵn "<tên gốc> (copy)"
+  name_error: "#duplicate-board-form div.space-y-1:has(> div > input[name='title']) > p.text-danger"
+  code: "#duplicate-board-form input[name='boardCode']"
+  code_error: "#duplicate-board-form div.space-y-1:has(> div > input[name='boardCode']) > p.text-danger"
+  cancel: "#duplicate-board-form button[type='button']"
+  submit: "#duplicate-board-form button[type='submit']"                                        # "Duplicate"
+
+# --- Popup Dự án mẫu (form#sample-board-form) ---
+sample_project:
+  dialog: "[role='dialog']:has(#sample-board-form)"
+  title: "[role='dialog']:has(#sample-board-form) h3:text-is('Create a sample project')"
+  description: "[role='dialog']:has(#sample-board-form) p:has-text('Create a project filled with example data')"
+  includes_title: "[role='dialog']:has(#sample-board-form) h4:text-is('What it comes with')"
+  includes_items: "#sample-board-form ul > li"
+  include_item: { css: "#sample-board-form ul > li:has-text('{0}')" }
+  close: "[role='dialog']:has(#sample-board-form) button[aria-label='Close']"
+  name: "#sample-board-form input[name='title']"                                               # điền sẵn "Sample Project"
+  name_error: "#sample-board-form div.space-y-1:has(> div > input[name='title']) > p.text-danger"
+  code: "#sample-board-form input[name='boardCode']"                                           # điền sẵn SAMPLE-XXXXXXXX
+  code_error: "#sample-board-form div.space-y-1:has(> div > input[name='boardCode']) > p.text-danger"
+  cancel: "#sample-board-form button[type='button']"
+  submit: "#sample-board-form button[type='submit']"                                           # "Create sample project"
+
+# --- Popover chuông thông báo (antd Popover, ≥768px) ---
+notifications_popover:
+  root: "[role='dialog'][aria-label='Notifications']"
+  tab_all: "[role='dialog'][aria-label='Notifications'] [role='group'] button:text-is('All')"
+  tab_unread: "[role='dialog'][aria-label='Notifications'] [role='group'] button:has-text('Unread')"
+  mark_all_read: "[role='dialog'][aria-label='Notifications'] button:text-is('Mark all as read')"
+  items: "[role='dialog'][aria-label='Notifications'] ul[role='list'] > li"
+  unread_items: "[role='dialog'][aria-label='Notifications'] ul[role='list'] > li[data-unread='true']"
+  item_by_text: { css: "[role='dialog'][aria-label='Notifications'] ul[role='list'] > li:has-text('{0}')" }
+  empty_title: "[role='dialog'][aria-label='Notifications'] b"
+  view_all: "[role='dialog'][aria-label='Notifications'] a:text-is('View all notifications')"
+
+# --- Trang /notifications ---
+notifications_page:
+  title: "main h1:text-is('Notifications')"
+  tabs: "main [role='group'][aria-label='Notifications']"
+  tab_all: "main [role='group'][aria-label='Notifications'] button:text-is('All')"
+  tab_unread: "main [role='group'][aria-label='Notifications'] button:has-text('Unread')"
+  tab_active: "main [role='group'][aria-label='Notifications'] button[aria-pressed='true']"
+  board_filter: "main [role='group'][aria-label='Board'] .ant-select"                          # antd Select
+  board_filter_placeholder: "main [role='group'][aria-label='Board'] .ant-select-placeholder"  # "All boards"
+  board_filter_value: "main [role='group'][aria-label='Board'] .ant-select-content-value"
+  unread_summary: "main span[aria-live='polite']"                                              # "N unread" | "Everything is read"
+  mark_all_read: "main button:text-is('Mark all as read')"
+  items: "main ul[role='list'] > li"
+  unread_items: "main ul[role='list'] > li[data-unread='true']"
+  item_by_text: { css: "main ul[role='list'] > li:has-text('{0}')" }
+  item_open: { css: "main ul[role='list'] > li:has-text('{0}') > button" }
+  item_mark_read: { css: "main li:has-text('{0}') button[aria-label='Mark as read']" }
+  item_delete: { css: "main li:has-text('{0}') button[aria-label='Delete notification']" }
+  first_unread: "main ul[role='list'] > li[data-unread='true'] >> nth=0"
+  first_unread_mark_read: "main ul[role='list'] > li[data-unread='true'] button[aria-label='Mark as read'] >> nth=0"
+  first_item_delete: "main ul[role='list'] > li button[aria-label='Delete notification']"
+  empty_all_title: "main b:text-is('No notifications yet')"
+  empty_unread_title: "main b:text-is('You are all caught up')"
+  load_error_title: "main b:text-is('Could not load notifications')"
+  retry: "main button:text-is('Retry')"
+  load_more: "main button:text-is('Load more')"
+
+# --- Trang 404 (app/not-found.tsx, ngoài khung app) ---
+not_found:
+  kicker: ":text('404 · Page not found') >> nth=0"
+  heading: { role: heading, name: "This page has gone missing" }
+  description: "text=The board or page you are looking for has moved or never existed."
+  back_to_projects: { role: link, name: "Back to projects" }                                   # href /dashboard

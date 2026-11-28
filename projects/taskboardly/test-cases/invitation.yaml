@@ -1,0 +1,44 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 05_InvitationPage (/invitations/<token>). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Token thật chỉ có trong mail → các case chấp nhận/từ chối/hết hạn/thu hồi (INV-001…013) ghi README; ở đây chỉ phần không cần token.
+# =====================================================================
+
+cases:
+  - id: "INV-008"
+    screen: "Trang lời mời"
+    name: "Token không tồn tại"
+    expected: "\"Invitation not found\" + mô tả có thể đã thu hồi/hết hạn/sai link; tab \"Invitation | Taskboardly\""
+    role: ""
+    tags: ["smoke", "invitation", "negative"]
+    steps:
+      - { keyword: "goto", target: "/invitations/khong-ton-tai", description: "Mở lời mời với token sai", capture: true }
+      - { keyword: "expect_visible", target: "invitation.error_title", description: "Invitation not found" }
+      - { keyword: "expect_visible", target: "invitation.error_description", description: "Mô tả nguyên nhân" }
+      - { keyword: "expect_title", value: "Invitation | Taskboardly", description: "Tiêu đề tab" }
+
+  - id: "INV-014"
+    screen: "Trang lời mời"
+    name: "Hiển thị theo ngôn ngữ"
+    expected: "Không lộ key i18n thô; ?lang=en hiện tiếng Anh. (Ghi nhận: ?lang=vi không đổi ngôn ngữ trang xác thực — chỉ menu tài khoản xử lý tham số lang)"
+    role: ""
+    tags: ["invitation", "i18n"]
+    steps:
+      - { keyword: "goto", target: "/invitations/khong-ton-tai?lang=vi", description: "Mở với ?lang=vi", capture: true }
+      - { keyword: "wait_for", target: "invitation.error_box", description: "Chờ trang tải xong trạng thái" }
+      - { keyword: "js", value: 'if (/invitation\.[a-zA-Z]+/.test(document.body.innerText)) throw new Error("Lộ key i18n thô")', description: "Không lộ key i18n" }
+      - { keyword: "js", value: 'document.querySelector("main h1")?.innerText', description: "Đọc tiêu đề đang hiển thị" }
+      - { keyword: "note", value: "Mở /invitations/<sai>?lang=vi → tiêu đề: \"${js}\" (spec: tiếng Việt; FE hiện chỉ đổi ngôn ngữ qua menu tài khoản)", description: "Ghi nhận ?lang=vi trên trang lời mời" }
+      - { keyword: "goto", target: "/invitations/khong-ton-tai?lang=en", description: "Mở với ?lang=en" }
+      - { keyword: "expect_visible", target: "invitation.error_title", description: "Tiếng Anh hiển thị", capture: true }
+
+  - id: "INV-015"
+    screen: "Trang lời mời"
+    name: "Responsive trang lời mời"
+    expected: "375px: thẻ thông tin xếp dọc, không tràn ngang"
+    role: ""
+    viewports: ["mobile-375x812"]
+    tags: ["invitation", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/invitations/khong-ton-tai", description: "Mở trang lời mời trên mobile", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "expect_visible", target: "invitation.error_title", description: "Nội dung hiển thị" }

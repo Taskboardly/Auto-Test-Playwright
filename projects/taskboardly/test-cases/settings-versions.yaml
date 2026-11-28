@@ -1,0 +1,256 @@
+# =====================================================================
+# TEST CASE TASKBOARDLY — sheet 17_Versions (/project/<id>/settings?tab=versions). Mã case = mã gốc trong Taskboardly_TestCases.xlsx.
+# Ngày nhập dạng YYYY/MM/DD + Enter (antd DatePicker). Nút Delete Version xoá NGAY, không có hộp xác nhận.
+# Version do test tạo được dọn trong case.
+# =====================================================================
+
+cases:
+  - id: "VER2-001"
+    screen: "Cài đặt – Phiên bản"
+    name: "Tab Phiên bản hiển thị đủ"
+    expected: "Bảng Name / Start Date / End Date / Description; ô tìm; nút Add version; Edit / Delete Version từng dòng"
+    role: "user"
+    tags: ["smoke", "settings", "versions", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions", capture: true }
+      - { keyword: "expect_text", target: "project_settings.nav_active", value: "Versions and milestones", description: "Tab active" }
+      - { keyword: "expect_visible", target: "ps_versions.heading", description: "Tiêu đề" }
+      - { keyword: "expect_visible", target: "ps_versions.search", description: "Ô tìm" }
+      - { keyword: "expect_visible", target: "ps_versions.add", description: "Nút Add version" }
+      - { keyword: "expect_visible", target: "ps_versions.header(Name)", description: "Cột Name" }
+      - { keyword: "expect_visible", target: "ps_versions.header(Start Date)", description: "Cột Start Date" }
+      - { keyword: "expect_visible", target: "ps_versions.header(End Date)", description: "Cột End Date" }
+      - { keyword: "expect_visible", target: "ps_versions.header(Description)", description: "Cột Description" }
+      - { keyword: "expect_visible", target: "ps_versions.first_edit", description: "Nút Edit" }
+      - { keyword: "expect_visible", target: "ps_versions.first_delete", description: "Nút Delete Version" }
+
+  - id: "VER2-002"
+    screen: "Cài đặt – Phiên bản"
+    name: "Thêm version hợp lệ"
+    expected: "Thêm \"Sprint …\" 01/11–15/11 → toast \"Version added.\", dòng mới; dropdown Version khi tạo card có Sprint"
+    role: "user"
+    tags: ["smoke", "settings", "versions"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Bấm Add version", capture: false }
+      - { keyword: "expect_visible", target: "ps_version_form.title_create", description: "Form New version", capture: true }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Sprint ${random:4}", description: "Nhập tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_version", description: "Lưu tên" }
+      - { keyword: "fill", target: "ps_version_form.start_date", value: "${today:YYYY}/11/01", description: "Start 01/11" }
+      - { keyword: "press", target: "ps_version_form.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "ps_version_form.end_date", value: "${today:YYYY}/11/15", description: "End 15/11" }
+      - { keyword: "press", target: "ps_version_form.end_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "ps_version_form.description", value: "Mô tả sprint E2E", description: "Mô tả" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Version added.)", description: "Toast thêm thành công" }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_version})", description: "Dòng mới", capture: true }
+      - { keyword: "expect_text", target: "ps_versions.row_start(${ten_version})", value: "01/11", description: "Start 01/11" }
+      - { keyword: "expect_text", target: "ps_versions.row_end(${ten_version})", value: "15/11", description: "End 15/11" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form tạo card" }
+      - { keyword: "click", target: "add_issue.select(Version/Milestone)", description: "Mở dropdown Version" }
+      - { keyword: "expect_visible", target: "select.option(${ten_version})", description: "Dropdown có version mới", capture: true }
+      - { keyword: "press", value: "Escape", description: "Đóng" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Dọn" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_version})", description: "Xoá version test", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "expect_hidden", target: "ps_versions.row(${ten_version})", description: "Đã dọn" }
+
+  - id: "VER2-003"
+    screen: "Cài đặt – Phiên bản"
+    name: "Validate tên 3–50"
+    expected: "2 / 51 ký tự → \"Version name must be 3–50 characters.\"; trống → bắt buộc; 3 ký tự tạo được"
+    role: "user"
+    tags: ["settings", "versions", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Bấm Add version", capture: false }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu khi trống", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_version_form.name_error", value: "${data.messages.required}", description: "Lỗi bắt buộc", capture: true }
+      - { keyword: "fill", target: "ps_version_form.name", value: "${data.len.s2}", description: "2 ký tự" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_version_form.name_error", value: "${data.messages.settings.version_name}", description: "Lỗi 3–50 (2 ký tự)" }
+      - { keyword: "fill", target: "ps_version_form.name", value: "${data.len.s51}", description: "51 ký tự" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_version_form.name_error", value: "${data.messages.settings.version_name}", description: "Lỗi 3–50 (51 ký tự)", capture: true }
+      - { keyword: "fill", target: "ps_version_form.name", value: "V${random:2}", description: "3 ký tự" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten3", description: "Lưu" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten3})", description: "3 ký tự tạo được" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten3})", description: "Dọn", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "expect_hidden", target: "ps_versions.row(${ten3})", description: "Đã dọn" }
+
+  - id: "VER2-004"
+    screen: "Cài đặt – Phiên bản"
+    name: "Ngày bắt đầu > kết thúc"
+    expected: "15/11 → 01/11: lỗi \"Start date must be before end date.\"; bằng nhau: OK; trống 2 ngày: OK (ghi nhận)"
+    role: "user"
+    tags: ["settings", "versions", "validation"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Bấm Add version", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Ngay sai ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_version", description: "Lưu" }
+      - { keyword: "fill", target: "ps_version_form.start_date", value: "${today:YYYY}/11/15", description: "Start 15/11" }
+      - { keyword: "press", target: "ps_version_form.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "ps_version_form.end_date", value: "${today:YYYY}/11/01", description: "End 01/11" }
+      - { keyword: "press", target: "ps_version_form.end_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_version_form.end_date_error", value: "${data.messages.settings.version_dates}", description: "Lỗi thứ tự ngày", capture: true }
+      - { keyword: "fill", target: "ps_version_form.end_date", value: "${today:YYYY}/11/15", description: "End = Start" }
+      - { keyword: "press", target: "ps_version_form.end_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Version added.)", description: "Bằng nhau → tạo được", capture: true }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_version})", description: "Dọn", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "expect_hidden", target: "ps_versions.row(${ten_version})", description: "Đã dọn" }
+
+  - id: "VER2-005"
+    screen: "Cài đặt – Phiên bản"
+    name: "Mô tả ≤500"
+    expected: "501 ký tự → \"Description must be at most 500 characters.\"; 500 ký tự tạo được"
+    role: "user"
+    tags: ["settings", "versions", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Bấm Add version", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Mo ta dai ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_version", description: "Lưu" }
+      - { keyword: "fill", target: "ps_version_form.description", value: "${data.len.s501}", description: "Mô tả 501 ký tự" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_version_form.description_error", value: "${data.messages.settings.version_description_max}", description: "Lỗi quá 500", capture: true }
+      - { keyword: "fill", target: "ps_version_form.description", value: "${data.len.s500}", description: "Mô tả 500 ký tự" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Version added.)", description: "500 ký tự tạo được" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_version})", description: "Dọn", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "expect_hidden", target: "ps_versions.row(${ten_version})", description: "Đã dọn" }
+
+  - id: "VER2-006"
+    screen: "Cài đặt – Phiên bản"
+    name: "Sửa version"
+    expected: "Edit → đổi tên + ngày kết thúc → toast \"Version updated.\"; bảng hiện tên/ngày mới"
+    role: "user"
+    tags: ["settings", "versions"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Tạo version tạm", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Sua ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_cu", description: "Lưu" }
+      - { keyword: "fill", target: "ps_version_form.start_date", value: "${today:YYYY}/12/01", description: "Start 01/12" }
+      - { keyword: "press", target: "ps_version_form.start_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "fill", target: "ps_version_form.end_date", value: "${today:YYYY}/12/10", description: "End 10/12" }
+      - { keyword: "press", target: "ps_version_form.end_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_cu})", description: "Đã tạo" }
+      - { keyword: "click", target: "ps_versions.row_edit(${ten_cu})", description: "Bấm Edit", capture: false }
+      - { keyword: "expect_visible", target: "ps_version_form.title_edit(${ten_cu})", description: "Form Edit <tên>", capture: true }
+      - { keyword: "fill", target: "ps_version_form.name", value: "${ten_cu} moi", description: "Đổi tên" }
+      - { keyword: "fill", target: "ps_version_form.end_date", value: "${today:YYYY}/12/17", description: "End +7 ngày" }
+      - { keyword: "press", target: "ps_version_form.end_date", value: "Tab", description: "Tab để xác nhận ngày" }
+      - { keyword: "click", target: "ps_version_form.submit_edit", description: "Save changes", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Version updated.)", description: "Toast cập nhật" }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_cu} moi)", description: "Tên mới trong bảng", capture: true }
+      - { keyword: "expect_text", target: "ps_versions.row_end(${ten_cu} moi)", value: "17/12", description: "Ngày kết thúc mới" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_cu} moi)", description: "Dọn", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "expect_hidden", target: "ps_versions.row(${ten_cu} moi)", description: "Đã dọn" }
+
+  - id: "VER2-007"
+    screen: "Cài đặt – Phiên bản"
+    name: "Xoá version đang gắn card"
+    expected: "Xoá version có card → không crash; card về không có version (ghi nhận hành vi K05)"
+    role: "user"
+    tags: ["settings", "versions", "negative"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Tạo version tạm", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Co card ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_version", description: "Lưu" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_version})", description: "Đã tạo" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card gắn version" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} version xoa ${random:5}", description: "Tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu" }
+      - { keyword: "click", target: "add_issue.select(Version/Milestone)", description: "Mở Version" }
+      - { keyword: "click", target: "select.option(${ten_version})", description: "Chọn version tạm", capture: false }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Quay lại Versions" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_version})", description: "Xoá version đang gắn card", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "wait", value: "1500", description: "Chờ phản hồi" }
+      - { keyword: "expect_visible", target: "ps_versions.table", description: "Trang không crash" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Mở card" }
+      - { keyword: "expect_visible", target: "issues.row_by_title(${tieu_de})", description: "Card vẫn còn" }
+      - { keyword: "store", target: "issues.cell_by_title(${tieu_de}, 7)", value: "ms_sau", description: "Lưu cột Milestone sau khi xoá" }
+      - { keyword: "note", value: "Hành vi K05: sau khi xoá version đang gắn card, cột Milestone của card hiện \"${ms_sau}\" (trước là \"${ten_version}\")", description: "Ghi nhận hành vi", capture: true }
+
+  - id: "VER2-008"
+    screen: "Cài đặt – Phiên bản"
+    name: "Tìm kiếm theo tên"
+    expected: "Gõ một phần tên → chỉ version khớp"
+    role: "user"
+    tags: ["settings", "versions", "filter"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Tạo version tạm", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Timkiem ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_version", description: "Lưu" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_version})", description: "Đã tạo" }
+      - { keyword: "wait", value: "1000", description: "Chờ bảng tải lại xong sau khi tạo (ô tìm kiếm bị remount làm mất chữ nếu gõ ngay)" }
+      - { keyword: "fill", target: "ps_versions.search", value: "timkiem", description: "Gõ \"timkiem\"" }
+      - { keyword: "expect_value", target: "ps_versions.search", value: "timkiem", description: "Ô tìm giữ chữ đã gõ" }
+      - { keyword: "press", target: "ps_versions.search", value: "Enter", description: "Enter" }
+      - { keyword: "wait_url", value: "search=timkiem", description: "URL có ?search=timkiem" }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_version})", description: "Version khớp hiển thị", capture: true }
+      - { keyword: "js", value: '(async () => { for (let i = 0; i < 24; i++) { if ((() => { const rows = [...document.querySelectorAll("main table tbody tr")]; return rows.length > 0 && rows.every(r => r.innerText.toLowerCase().includes("timkiem")) })()) return; await new Promise(r => setTimeout(r, 500)); } throw new Error("Bảng version còn dòng không khớp timkiem") })()', description: "Chỉ còn dòng khớp" }
+      - { keyword: "clear", target: "ps_versions.search", description: "Xoá tìm" }
+      - { keyword: "press", target: "ps_versions.search", value: "Enter", description: "Enter" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_version})", description: "Dọn", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "expect_hidden", target: "ps_versions.row(${ten_version})", description: "Đã dọn" }
+
+  - id: "VER2-011"
+    screen: "Cài đặt – Phiên bản"
+    name: "MEMBER/GUEST chỉ xem"
+    expected: "Không có nút Add version / Edit / Delete Version"
+    role: "member"
+    tags: ["settings", "versions", "permission"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions (MEMBER)" }
+      - { keyword: "expect_visible", target: "ps_versions.heading", description: "Bảng hiển thị", capture: true }
+      - { keyword: "expect_hidden", target: "ps_versions.add", description: "Không có Add version" }
+      - { keyword: "expect_count", target: "ps_versions.any_edit", value: "0", description: "Không có Edit" }
+      - { keyword: "expect_count", target: "ps_versions.any_delete", value: "0", description: "Không có Delete Version" }
+
+  - id: "VER2-012"
+    screen: "Cài đặt – Phiên bản"
+    name: "Tên version trùng"
+    expected: "Thêm cùng tên 2 lần → ghi nhận: cho phép (2 dòng) hay báo lỗi"
+    role: "user"
+    tags: ["settings", "versions", "negative"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Mở tab Versions" }
+      - { keyword: "click", target: "ps_versions.add", description: "Tạo lần 1", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "Trung ten ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_version_form.name", value: "ten_version", description: "Lưu" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_versions.row(${ten_version})", description: "Đã tạo lần 1" }
+      - { keyword: "click", target: "ps_versions.add", description: "Tạo lần 2 cùng tên", capture: false }
+      - { keyword: "fill", target: "ps_version_form.name", value: "${ten_version}", description: "Cùng tên" }
+      - { keyword: "click", target: "ps_version_form.submit_create", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.any", description: "Có phản hồi (thành công hoặc lỗi)", capture: true }
+      - { keyword: "wait", value: "1000", description: "Chờ" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions&search=${ten_version}", description: "Lọc theo tên" }
+      - { keyword: "js", value: 'document.querySelectorAll("main table tbody tr").length', description: "Đếm số dòng cùng tên" }
+      - { keyword: "note", value: "Số version cùng tên sau 2 lần thêm: ${js} (1 = BE chặn trùng, 2 = cho phép)", description: "Ghi nhận hành vi" }
+      - { keyword: "click", target: "ps_versions.row_delete(${ten_version})", description: "Dọn dòng 1", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận xoá version (popup Delete version, có từ 11/2026)", capture: false }
+      - { keyword: "wait", value: "800", description: "Chờ" }
+      - { keyword: "js", value: 'document.querySelectorAll("main table tbody tr button[aria-label=\"Delete Version\"]").forEach(b => b.click())', description: "Dọn dòng còn lại (nếu có)" }

@@ -1,0 +1,110 @@
+# =====================================================================
+# CẤU HÌNH DỰ ÁN TASKBOARDLY — projects/taskboardly/config.yaml
+# Schema: core/config/types.ts (ProjectConfig). Thiết kế: docs/DESIGN.md §2.1
+#
+# Ứng dụng: Taskboardly (FE Next.js ở ../../FE, BE NestJS ở ../../BE).
+#   FE chạy http://localhost:3000, BE chạy http://localhost:8017 (docker be_02_api_dev).
+# Giá trị ở đây có thể bị ghi đè bởi biến trong file env (env/<môi trường>.env)
+# hoặc biến shell. Ưu tiên: biến shell > file env > config.yaml > mặc định.
+# =====================================================================
+
+name: taskboardly                   # PHẢI trùng tên thư mục projects/<tên>
+display_name: "Taskboardly"         # Tên hiển thị trong menu / report / trang bìa evidence.docx
+
+browser: chromium
+# Giao diện Taskboardly mặc định tiếng Anh (i18n lng 'en'), đổi ngôn ngữ bằng ?lang=vi|en trên URL
+# — không phụ thuộc locale trình duyệt. Locale/timezone chỉ ảnh hưởng định dạng ngày giờ.
+locale: vi-VN
+timezone: Asia/Ho_Chi_Minh
+
+timeouts:
+  test: 120000
+  expect: 15000
+  action: 15000
+  navigation: 60000             # next dev biên dịch trang lần đầu khá chậm
+
+retries:
+  local: 0
+  ci: 1
+
+workers: 1                      # Số case chạy song song (env E2E_WORKERS ghi đè — dev.env đang đặt 3). >1 = các case trong cùng cell chạy song song;
+                                # case dùng chung board/card test có thể chen nhau → nếu thấy FAIL chập chờn, chạy lại case đó với --workers 1.
+
+viewport_default: desktop-1440x900
+
+responsive:
+  enabled: false
+  viewports: [desktop-1920x1080, tablet-1024x1366, mobile-375x812]
+  custom: {}
+
+zoom:
+  enabled: false
+  levels: [50, 75, 100, 125, 150, 200]
+
+evidence:
+  capture: every_step
+  full_page_on_fail: true
+  language: vi
+  scale: 1
+  video: off
+  slow_mo: null
+  trace: off
+  request_log: true
+  cursor: true
+
+run_id:
+  mode: datetime
+
+# Taskboardly không có basic auth. Để trống 2 biến trong env = không dùng.
+http_auth:
+  user_env: E2E_HTTP_AUTH_USER
+  password_env: E2E_HTTP_AUTH_PASSWORD
+
+# Tài khoản đăng nhập theo vai trò. Mỗi role đăng nhập 1 lần (project "setup"),
+# session lưu ở state/taskboardly/<role>.json. Thiếu biến trong required_env → role bị BỎ QUA
+# kèm cảnh báo, các case có Role = role đó không chạy (case không cần đăng nhập vẫn chạy).
+#
+# Taskboardly phân quyền theo từng board (ADMIN / PM / MEMBER / GUEST), không có vai trò toàn hệ thống:
+#   user   = tài khoản chính, là ADMIN của board test (${data.board.*}) — bắt buộc cho hầu hết case.
+#   member = tài khoản thứ 2, vai trò MEMBER trên board test — chỉ dùng cho case phân quyền (tuỳ chọn).
+#   guest  = tài khoản thứ 3, vai trò GUEST trên board test — chỉ dùng cho case "chỉ xem" (tuỳ chọn).
+# Chưa có tài khoản member/guest thì để trống biến env → các case đó tự SKIP, không ảnh hưởng case khác.
+roles:
+  user:
+    login:
+      url: /login
+      steps:
+        - { keyword: fill, target: login.email, value: "${env.E2E_USER_NAME}" }
+        - { keyword: fill, target: login.password, value: "${env.E2E_USER_PASSWORD}" }
+        - { keyword: click, target: login.submit }
+      success:
+        url_contains: /dashboard
+      failure_hint: "Kiểm tra E2E_USER_NAME / E2E_USER_PASSWORD trong env/dev.env: tài khoản phải đã xác minh email (is_active = true) và BE (cổng 8017) đang chạy"
+    required_env: [E2E_USER_NAME, E2E_USER_PASSWORD]
+  member:
+    login:
+      url: /login
+      steps:
+        - { keyword: fill, target: login.email, value: "${env.E2E_MEMBER_NAME}" }
+        - { keyword: fill, target: login.password, value: "${env.E2E_MEMBER_PASSWORD}" }
+        - { keyword: click, target: login.submit }
+      success:
+        url_contains: /dashboard
+      failure_hint: "E2E_MEMBER_NAME / E2E_MEMBER_PASSWORD phải là tài khoản đã xác minh và là MEMBER của board test (data.board)"
+    required_env: [E2E_MEMBER_NAME, E2E_MEMBER_PASSWORD]
+  viewer:                        # = tài khoản GUEST của board. Không đặt tên role là "guest": core dùng "guest" cho cell KHÔNG đăng nhập → case role guest không bao giờ chạy (No tests found)
+    login:
+      url: /login
+      steps:
+        - { keyword: fill, target: login.email, value: "${env.E2E_GUEST_NAME}" }
+        - { keyword: fill, target: login.password, value: "${env.E2E_GUEST_PASSWORD}" }
+        - { keyword: click, target: login.submit }
+      success:
+        url_contains: /dashboard
+      failure_hint: "E2E_GUEST_NAME / E2E_GUEST_PASSWORD phải là tài khoản đã xác minh và là GUEST của board test (data.board)"
+    required_env: [E2E_GUEST_NAME, E2E_GUEST_PASSWORD]
+
+# Mã case không được trùng giữa các file. Có thể thêm *.xlsx / *.csv nếu tester muốn viết bằng Excel.
+test_cases: [test-cases/*.yaml]
+elements: [elements/*.yaml]
+data: [data/*.yaml]
