@@ -1,0 +1,120 @@
+# =====================================================================
+# TEST CASE BACKLOG — sheet 27_E2E_Flows: các kịch bản xuyên suốt làm được với 1 tài khoản (không mail/Google/cron/AI/2 trình duyệt).
+# Mã case = mã gốc trong Backlog_TestCases.xlsx. Các kịch bản còn lại → README.
+# =====================================================================
+
+cases:
+  - id: "E2E-016"
+    screen: "Luồng E2E"
+    name: "Nhân bản board – đối chiếu số lượng và mã"
+    expected: "Board mới có cùng số cột / loại issue / version / card với board gốc; card mã <MÃ MỚI>-n; người nhân bản là ADMIN"
+    role: "user"
+    tags: ["e2e", "duplicate"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Board gốc" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "js", value: 'sessionStorage.setItem("e2e_cols", document.querySelectorAll("main section[aria-label]:has(> header)").length)', description: "Đếm cột gốc" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Loại issue gốc" }
+      - { keyword: "wait_for", target: "ps_issue_types.first_row", description: "Chờ bảng" }
+      - { keyword: "js", value: 'sessionStorage.setItem("e2e_types", document.querySelectorAll("main table tbody tr").length)', description: "Đếm loại issue gốc" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=versions", description: "Version gốc" }
+      - { keyword: "wait_for", target: "ps_versions.table", description: "Chờ bảng" }
+      - { keyword: "js", value: 'sessionStorage.setItem("e2e_vers", document.querySelectorAll("main table tbody tr").length)', description: "Đếm version gốc" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Issues gốc" }
+      - { keyword: "wait_for", target: "issues.pagination", description: "Chờ phân trang" }
+      - { keyword: "store", target: "issues.page_total", value: "tong_card", description: "Tổng card gốc" }
+      - { keyword: "goto", target: "/dashboard", description: "Dashboard" }
+      - { keyword: "hover", target: "dashboard.row_by_name(${data.board.name})", description: "Hover board gốc" }
+      - { keyword: "click", target: "dashboard.row_duplicate(${data.board.name})", description: "Duplicate board" }
+      - { keyword: "fill", target: "duplicate_project.name", value: "${data.board.title_prefix} E16 ${random:4}", description: "Tên mới" }
+      - { keyword: "store", target: "duplicate_project.name", value: "ten_moi", description: "Lưu tên" }
+      - { keyword: "fill", target: "duplicate_project.code", value: "NEW${random:5}", description: "Mã NEW…" }
+      - { keyword: "store", target: "duplicate_project.code", value: "ma_moi", description: "Lưu mã" }
+      - { keyword: "click", target: "duplicate_project.submit", description: "Duplicate", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Board duplicated successfully!)", description: "Nhân bản thành công", capture: true }
+      - { keyword: "wait_url", value: "/issues", description: "Vào Issues board mới" }
+      - { keyword: "wait_for", target: "issues.pagination", description: "Chờ phân trang" }
+      - { keyword: "expect_text_exact", target: "issues.page_total", value: "${tong_card}", description: "Tổng card khớp board gốc" }
+      - { keyword: "expect_text", target: "issues.first_row_code", value: "${ma_moi}-", description: "Card dùng mã mới" }
+      - { keyword: "click", target: "shell.nav_board", description: "Board mới" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "js", value: '(async () => { for (let i = 0; i < 24; i++) { if (String(document.querySelectorAll("main section[aria-label]:has(> header)").length) === sessionStorage.getItem("e2e_cols")) return; await new Promise(r => setTimeout(r, 500)); } throw new Error("Số cột " + document.querySelectorAll("main section[aria-label]:has(> header)").length + " ≠ gốc " + sessionStorage.getItem("e2e_cols")) })()', description: "Số cột khớp", capture: true }
+      - { keyword: "click", target: "shell.project_settings", description: "Cài đặt board mới" }
+      - { keyword: "expect_visible", target: "ps_members.invite", description: "Là ADMIN board mới" }
+      - { keyword: "expect_count", target: "ps_members.rows", value: "1", description: "Thành viên = 1" }
+      - { keyword: "click", target: "project_settings.nav_issue_types", description: "Tab Issue types" }
+      - { keyword: "wait_for", target: "ps_issue_types.first_row", description: "Chờ bảng" }
+      - { keyword: "js", value: '(async () => { for (let i = 0; i < 24; i++) { if (String(document.querySelectorAll("main table tbody tr").length) === sessionStorage.getItem("e2e_types")) return; await new Promise(r => setTimeout(r, 500)); } throw new Error("Số loại " + document.querySelectorAll("main table tbody tr").length + " ≠ gốc " + sessionStorage.getItem("e2e_types")) })()', description: "Số loại issue khớp" }
+      - { keyword: "click", target: "project_settings.nav_versions", description: "Tab Versions" }
+      - { keyword: "wait_for", target: "ps_versions.table", description: "Chờ bảng" }
+      - { keyword: "js", value: '(async () => { for (let i = 0; i < 24; i++) { if (String(document.querySelectorAll("main table tbody tr").length) === sessionStorage.getItem("e2e_vers")) return; await new Promise(r => setTimeout(r, 500)); } throw new Error("Số version " + document.querySelectorAll("main table tbody tr").length + " ≠ gốc " + sessionStorage.getItem("e2e_vers")) })()', description: "Số version khớp", capture: true }
+
+  - id: "E2E-017"
+    screen: "Luồng E2E"
+    name: "Lọc Issues + Board/Gantt giữ filter; ?search= sidebar"
+    expected: "Lọc 2 điều kiện ở Issues → Board, Gantt giữ URL filter → quay lại Table còn chip; Ctrl K tìm → ?search="
+    role: "user"
+    tags: ["e2e", "filter", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Issues" }
+      - { keyword: "click", target: "issues.pill(Status)", description: "Status" }
+      - { keyword: "click", target: "issues.option(To Do)", description: "To Do", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng" }
+      - { keyword: "click", target: "issues.pill(Issue Type)", description: "Issue Type" }
+      - { keyword: "click", target: "issues.option(Bug)", description: "Bug", capture: false }
+      - { keyword: "press", value: "Escape", description: "Đóng" }
+      - { keyword: "click", target: "issues.view_board", description: "Board" }
+      - { keyword: "wait_url", value: "/board", description: "Board" }
+      - { keyword: "expect_url", value: "issueType=", description: "Board giữ issueType (spec; thực tế 18/10: switcher bỏ bộ lọc → spec-gap)", capture: true }
+      - { keyword: "click", target: "issues.view_gantt", description: "Gantt" }
+      - { keyword: "wait_url", value: "/gantt", description: "Gantt" }
+      - { keyword: "expect_url", value: "status=", description: "Gantt giữ status" }
+      - { keyword: "click", target: "issues.view_table", description: "Table" }
+      - { keyword: "wait_url", value: "/issues", description: "Issues" }
+      - { keyword: "expect_text", target: "issues.pill(Status)", value: "Status:", description: "Chip Status còn" }
+      - { keyword: "expect_text", target: "issues.pill(Issue Type)", value: "Issue Type:", description: "Chip Issue Type còn", capture: true }
+      - { keyword: "press", value: "Control+k", description: "Ctrl K" }
+      - { keyword: "type", target: "shell.search", value: "report", description: "Gõ report" }
+      - { keyword: "press", target: "shell.search", value: "Enter", description: "Enter" }
+      - { keyword: "wait_url", value: "search=report", description: "?search=report" }
+      - { keyword: "expect_value", target: "issues.search", value: "report", description: "Ô Keyword điền sẵn", capture: true }
+
+  - id: "E2E-019"
+    screen: "Luồng E2E"
+    name: "Đổi ngôn ngữ, đổi theme → reload giữ; ?lang=en"
+    expected: "Chọn vi + dark → reload giữ cả hai; ?lang=en áp dụng en; trả về light"
+    role: "user"
+    tags: ["e2e", "i18n", "theme"]
+    steps:
+      - { keyword: "goto", target: "/dashboard?lang=vi", description: "Tiếng Việt" }
+      - { keyword: "expect_visible", target: "dashboard.title_vi", description: "UI vi" }
+      - { keyword: "click", target: "shell.theme_to_dark", description: "Bật dark" }
+      - { keyword: "reload", description: "Reload" }
+      - { keyword: "expect_visible", target: "dashboard.title_vi", description: "Giữ vi", capture: true }
+      - { keyword: "js", value: 'if (document.documentElement.dataset.theme !== "dark") throw new Error("Mất dark sau reload")', description: "Giữ dark" }
+      - { keyword: "goto", target: "/dashboard?lang=en", description: "?lang=en" }
+      - { keyword: "expect_visible", target: "dashboard.title", description: "UI en", capture: true }
+      - { keyword: "click", target: "shell.theme_to_light", description: "Trả về light" }
+      - { keyword: "js", value: 'if (document.documentElement.dataset.theme === "dark") throw new Error("Vẫn dark")', description: "Đã về light" }
+
+  - id: "E2E-020"
+    screen: "Luồng E2E"
+    name: "Mobile: sidebar overlay, inspector trượt (kéo-thả chạm → thủ công)"
+    expected: "375px: mở sidebar overlay → chọn Issues → mở card → panel trượt → đóng → sang Board hiển thị cột"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["e2e", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Trang chủ dự án trên mobile" }
+      - { keyword: "click", target: "shell.show_sidebar", description: "Mở sidebar" }
+      - { keyword: "expect_visible", target: "shell.sidebar_overlay", description: "Overlay", capture: true }
+      - { keyword: "click", target: "shell.nav_issues", description: "Chọn Issues" }
+      - { keyword: "wait_url", value: "/issues", description: "Issues" }
+      - { keyword: "click", target: "issues.first_row", description: "Mở card đầu", capture: false }
+      - { keyword: "wait_url", value: "view=full", description: "Mobile mở trang chi tiết đầy đủ" }
+      - { keyword: "expect_visible", target: "issue_detail.back", description: "Trang chi tiết có nút Back", capture: true }
+      - { keyword: "click", target: "issue_detail.back", description: "Quay lại", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Về bảng" }
+      - { keyword: "click", target: "issues.view_board", description: "Sang Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Board hiển thị cột", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang trang" }

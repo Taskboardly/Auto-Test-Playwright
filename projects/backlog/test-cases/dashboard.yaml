@@ -1,0 +1,147 @@
+# =====================================================================
+# TEST CASE BACKLOG — sheet 06_Dashboard (/dashboard). Mã case = mã gốc trong Backlog_TestCases.xlsx.
+# Cần Role = user + board test trong data/backlog.yaml (board.name / board.code / board.id).
+# Case không tự động được (skeleton, chặn API, banner lời mời cần người mời, dark mode, hiệu năng…) xem README.md.
+# =====================================================================
+
+cases:
+  - id: "DASH-001"
+    screen: "Dashboard"
+    name: "Hiển thị đầy đủ thành phần Dashboard"
+    expected: "Tiêu đề \"All projects\", phụ đề \"N projects\", nút Sample project + New project, ô Filter projects, tab \"Dashboard | Taskboardly\", sidebar đánh dấu All projects"
+    role: "user"
+    tags: ["smoke", "dashboard", "ui"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard", capture: true }
+      - { keyword: "expect_visible", target: "dashboard.title", description: "Tiêu đề \"All projects\"" }
+      - { keyword: "expect_text", target: "dashboard.subtitle", value: "project", description: "Phụ đề hiện số dự án" }
+      - { keyword: "expect_visible", target: "dashboard.sample_project", description: "Nút Sample project" }
+      - { keyword: "expect_visible", target: "dashboard.add_project", description: "Nút New project" }
+      - { keyword: "expect_visible", target: "dashboard.filter", description: "Ô Filter projects (có ≥1 board)" }
+      - { keyword: "expect_title", value: "Dashboard | Taskboardly", description: "Tab \"Dashboard | Taskboardly\"" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/dashboard", description: "Sidebar đánh dấu mục All projects" }
+
+  - id: "DASH-002"
+    screen: "Dashboard"
+    name: "Nhóm board theo vai trò"
+    expected: "\"Projects you manage\" chứa board test (user là ADMIN); \"Projects you are in\" chứa board user chỉ tham gia"
+    role: "user"
+    tags: ["dashboard"]
+    skip: "Cần tài khoản test tham gia ít nhất 1 board của NGƯỜI KHÁC (nhóm Projects you are in) — xoá dòng skip khi đã có"
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard", capture: true }
+      - { keyword: "expect_visible", target: "dashboard.group(Projects you manage)", description: "Nhóm Projects you manage hiển thị" }
+      - { keyword: "expect_visible", target: "dashboard.group(Projects you are in)", description: "Nhóm Projects you are in hiển thị" }
+      - { keyword: "expect_visible", target: "dashboard.group_row(Projects you manage, ${data.board.name})", description: "Board test nằm trong nhóm quản lý", capture: true }
+
+  - id: "DASH-003"
+    screen: "Dashboard"
+    name: "Thông tin trên từng dòng board"
+    expected: "Dòng board test có ô mã, số thành viên, số cột, thời gian cập nhật; nút Duplicate board hiện khi hover"
+    role: "user"
+    tags: ["dashboard", "ui"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Dòng board test hiển thị", capture: true }
+      - { keyword: "expect_visible", target: "dashboard.row_code_tile(${data.board.name})", description: "Ô mã board (4 ký tự đầu)" }
+      - { keyword: "expect_text", target: "dashboard.row_members(${data.board.name})", value: "member", description: "Số thành viên" }
+      - { keyword: "expect_text", target: "dashboard.row_columns(${data.board.name})", value: "column", description: "Số cột" }
+      - { keyword: "expect_visible", target: "dashboard.row_updated(${data.board.name})", description: "Thời gian cập nhật" }
+      - { keyword: "hover", target: "dashboard.row_by_name(${data.board.name})", description: "Rê chuột lên dòng board" }
+      - { keyword: "expect_visible", target: "dashboard.row_duplicate(${data.board.name})", description: "Nút Duplicate board hiện khi hover", capture: true }
+
+  - id: "DASH-004"
+    screen: "Dashboard"
+    name: "Click board mở đúng dự án"
+    expected: "Chuyển tới /project/<id>/issues; sidebar đổi sang tên board"
+    role: "user"
+    tags: ["smoke", "dashboard"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.row_link(${data.board.name})", description: "Bấm vào board test", capture: false }
+      - { keyword: "wait_url", value: "/project/", description: "Chờ vào trang dự án" }
+      - { keyword: "expect_url", value: "/issues", description: "Mở trang Issues của dự án" }
+      - { keyword: "expect_text", target: "shell.board_title", value: "${data.board.name}", description: "Sidebar hiện tên board", capture: true }
+      - { keyword: "expect_visible", target: "issues.title", description: "Trang Issues hiển thị" }
+
+  - id: "DASH-005"
+    screen: "Dashboard"
+    name: "Lọc theo tên board"
+    expected: "Gõ một phần tên (thường / HOA) vẫn còn board test; cập nhật ngay khi gõ"
+    role: "user"
+    tags: ["dashboard", "filter"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "fill", target: "dashboard.filter", value: "${data.board.filter_lower}", description: "Gõ một phần tên (chữ thường)" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Board test vẫn hiển thị", capture: true }
+      - { keyword: "expect_hidden", target: "dashboard.no_match_title", description: "Không hiện empty state" }
+      - { keyword: "fill", target: "dashboard.filter", value: "${data.board.filter_upper}", description: "Gõ phần tên viết HOA" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Không phân biệt hoa/thường", capture: true }
+
+  - id: "DASH-006"
+    screen: "Dashboard"
+    name: "Lọc theo mã board"
+    expected: "Gõ mã board → còn board có mã đó"
+    role: "user"
+    tags: ["dashboard", "filter"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "fill", target: "dashboard.filter", value: "${data.board.code}", description: "Gõ mã board test" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Board có mã đó hiển thị", capture: true }
+
+  - id: "DASH-007"
+    screen: "Dashboard"
+    name: "Lọc không khớp và xoá bộ lọc"
+    expected: "Empty state \"No projects match \\\"zzz-khong-co\\\"\" + gợi ý; xoá lọc → danh sách đầy đủ"
+    role: "user"
+    tags: ["dashboard", "filter"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "fill", target: "dashboard.filter", value: "zzz-khong-co", description: "Gõ từ khoá không khớp" }
+      - { keyword: "expect_visible", target: "dashboard.no_match_title_for(zzz-khong-co)", description: "Empty state đúng từ khoá", capture: true }
+      - { keyword: "expect_visible", target: "dashboard.no_match_hint", description: "Gợi ý thử tên/mã" }
+      - { keyword: "expect_count", target: "dashboard.rows", value: "0", description: "Không còn dòng board" }
+      - { keyword: "clear", target: "dashboard.filter", description: "Xoá ô lọc" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Danh sách đầy đủ trở lại", capture: true }
+      - { keyword: "expect_hidden", target: "dashboard.no_match_title", description: "Empty state biến mất" }
+
+  - id: "DASH-008"
+    screen: "Dashboard"
+    name: "Lọc với khoảng trắng đầu/cuối"
+    expected: "Trim khoảng trắng → kết quả như gõ không có khoảng trắng; thông báo không khớp hiện từ khoá đã trim"
+    role: "user"
+    tags: ["dashboard", "filter", "validation"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "fill", target: "dashboard.filter", value: "  ${data.board.filter_lower}  ", description: "Gõ từ khoá có khoảng trắng 2 đầu" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Vẫn khớp board test", capture: true }
+      - { keyword: "fill", target: "dashboard.filter", value: "  zzz  ", description: "Gõ \"  zzz  \"" }
+      - { keyword: "expect_visible", target: "dashboard.no_match_title_for(zzz)", description: "Thông báo hiện từ khoá đã trim", capture: true }
+
+  - id: "DASH-016"
+    screen: "Dashboard"
+    name: "Nút Tải lại làm mới dữ liệu"
+    expected: "Danh sách cập nhật board mới sau khi tải lại"
+    role: "user"
+    tags: ["dashboard"]
+    skip: "UI Dashboard không có nút Tải lại riêng (chỉ có Retry khi lỗi) — dữ liệu mới hiện sau reload, đã kiểm ở CB-002"
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "reload", description: "Tải lại trang" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Danh sách hiển thị" }
+
+  - id: "DASH-019"
+    screen: "Dashboard"
+    name: "Responsive Dashboard"
+    expected: "375px / 768px: không cuộn ngang, sidebar ẩn (có nút Show sidebar), nút Sample project và danh sách vẫn dùng được"
+    role: "user"
+    viewports: ["mobile-375x812", "tablet-768x1024"]
+    tags: ["dashboard", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard trên màn nhỏ", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "expect_visible", target: "shell.show_sidebar", description: "Sidebar thu thành nút Show sidebar" }
+      - { keyword: "expect_visible", target: "dashboard.sample_project", description: "Nút Sample project hiển thị" }
+      - { keyword: "expect_visible", target: "dashboard.row_by_name(${data.board.name})", description: "Danh sách board 1 cột", capture: true }
+      - { keyword: "click", target: "shell.show_sidebar", description: "Mở sidebar overlay" }
+      - { keyword: "expect_visible", target: "shell.sidebar_overlay", description: "Sidebar overlay hiển thị", capture: true }

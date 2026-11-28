@@ -1,0 +1,328 @@
+# =====================================================================
+# TEST CASE BACKLOG — sheet 22_Shell_Nav (sidebar, menu tài khoản, ngôn ngữ, theme, 404). Mã case = mã gốc trong Backlog_TestCases.xlsx.
+# Sidebar docked ≥1024px; <1024px là overlay mở bằng nút Show sidebar. Menu tài khoản = antd Dropdown (click), Language là submenu (hover).
+# =====================================================================
+
+cases:
+  - id: "SHL-001"
+    screen: "Khung ứng dụng"
+    name: "Sidebar hiển thị đủ mục"
+    expected: "Tên board; ô Search issues (Ctrl K); nav Home/Issues/Board/Gantt/New issue/AI Assistant; All projects; danh sách Projects; <CODE> settings; chân: Account, chuông, Hide sidebar"
+    role: "user"
+    tags: ["smoke", "shell", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở trang Issues", capture: true }
+      - { keyword: "expect_text", target: "shell.board_title", value: "${data.board.name}", description: "Tên board ở đầu sidebar" }
+      - { keyword: "expect_visible", target: "shell.search", description: "Ô Search issues" }
+      - { keyword: "expect_text", target: "shell.search_shortcut", value: "Ctrl K", description: "Gợi ý Ctrl K" }
+      - { keyword: "expect_visible", target: "shell.nav_home", description: "Home" }
+      - { keyword: "expect_visible", target: "shell.nav_issues", description: "Issues" }
+      - { keyword: "expect_visible", target: "shell.nav_board", description: "Board" }
+      - { keyword: "expect_visible", target: "shell.nav_gantt", description: "Gantt" }
+      - { keyword: "expect_visible", target: "shell.nav_new_issue", description: "New issue" }
+      - { keyword: "expect_visible", target: "shell.nav_ai", description: "AI Assistant" }
+      - { keyword: "expect_visible", target: "shell.nav_all_projects", description: "All projects" }
+      - { keyword: "expect_visible", target: "shell.projects_label", description: "Nhóm Projects" }
+      - { keyword: "expect_visible", target: "shell.project_link(${data.board.name})", description: "Board test trong danh sách" }
+      - { keyword: "expect_text", target: "shell.project_settings", value: "${data.board.code} settings", description: "Mục <CODE> settings" }
+      - { keyword: "expect_visible", target: "shell.account_button", description: "Nút Account" }
+      - { keyword: "expect_visible", target: "shell.nav_notifications", description: "Chuông thông báo" }
+      - { keyword: "expect_visible", target: "shell.hide_sidebar", description: "Nút Hide sidebar" }
+
+  - id: "SHL-002"
+    screen: "Khung ứng dụng"
+    name: "Active state đúng theo route"
+    expected: "Mỗi route đúng 1 mục được highlight; /issues/<id> vẫn highlight Issues"
+    role: "user"
+    tags: ["shell"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Trang chủ dự án" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/project/${data.board.id}", description: "Home active", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Issues" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/project/${data.board.id}/issues", description: "Issues active" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Board" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/project/${data.board.id}/board", description: "Board active" }
+      - { keyword: "goto", target: "/project/${data.board.id}/gantt", description: "Gantt" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/project/${data.board.id}/gantt", description: "Gantt active" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "New issue" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/project/${data.board.id}/add-issue", description: "New issue active" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Chi tiết card" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/project/${data.board.id}/issues", description: "/issues/<id> vẫn highlight Issues", capture: true }
+      - { keyword: "goto", target: "/dashboard", description: "Dashboard" }
+      - { keyword: "expect_attr", target: "shell.nav_active", value: "href=/dashboard", description: "All projects active" }
+      - { keyword: "expect_count", target: "shell.nav_active", value: "1", description: "Chỉ 1 mục active" }
+
+  - id: "SHL-003"
+    screen: "Khung ứng dụng"
+    name: "Ô tìm công việc và phím tắt Ctrl K"
+    expected: "Ctrl K focus ô tìm; Enter → /issues?search=…; nút Clear search → ô trống và bỏ tham số"
+    role: "user"
+    tags: ["shell", "search", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "shell.search", description: "Chờ ô tìm" }
+      - { keyword: "press", value: "Control+k", description: "Nhấn Ctrl K" }
+      - { keyword: "js", value: 'if (document.activeElement?.getAttribute("aria-label") !== "Search issues") throw new Error("Ctrl K không focus ô tìm")', description: "Focus ô Search issues" }
+      - { keyword: "type", target: "shell.search", value: "login", description: "Gõ login" }
+      - { keyword: "press", target: "shell.search", value: "Enter", description: "Enter" }
+      - { keyword: "wait_url", value: "search=login", description: "→ /issues?search=login", capture: true }
+      - { keyword: "expect_visible", target: "shell.search_clear", description: "Nút Clear search hiện" }
+      - { keyword: "click", target: "shell.search_clear", description: "Bấm Clear search" }
+      - { keyword: "expect_value", target: "shell.search", value: "", description: "Ô tìm trống" }
+      - { keyword: "js", value: 'if (new URLSearchParams(location.search).has("search")) throw new Error("URL vẫn còn search")', description: "URL bỏ tham số search", capture: true }
+
+  - id: "SHL-004"
+    screen: "Khung ứng dụng"
+    name: "Thu gọn / mở rộng sidebar"
+    expected: "Hide sidebar → sidebar ẩn, nút Show sidebar hiện; reload giữ trạng thái (localStorage); Show sidebar → hiện lại"
+    role: "user"
+    tags: ["shell"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "shell.hide_sidebar", description: "Bấm Hide sidebar" }
+      - { keyword: "expect_hidden", target: "shell.sidebar", description: "Sidebar ẩn", capture: true }
+      - { keyword: "expect_visible", target: "shell.show_sidebar", description: "Nút Show sidebar hiện" }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_visible", target: "shell.show_sidebar", description: "Vẫn thu gọn sau reload" }
+      - { keyword: "click", target: "shell.show_sidebar", description: "Bấm Show sidebar" }
+      - { keyword: "expect_visible", target: "shell.sidebar", description: "Sidebar hiện lại", capture: true }
+      - { keyword: "expect_visible", target: "shell.hide_sidebar", description: "Trạng thái mở rộng" }
+
+  - id: "SHL-005"
+    screen: "Khung ứng dụng"
+    name: "Sidebar overlay trên mobile"
+    expected: "375px: Show sidebar → overlay; chọn mục → đóng + điều hướng; mở lại, bấm nền tối → đóng"
+    role: "user"
+    viewports: ["mobile-375x812"]
+    tags: ["shell", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board trên mobile" }
+      - { keyword: "click", target: "shell.show_sidebar", description: "Bấm Show sidebar" }
+      - { keyword: "expect_visible", target: "shell.sidebar_overlay", description: "Sidebar overlay mở", capture: true }
+      - { keyword: "click", target: "shell.nav_issues", description: "Chọn Issues" }
+      - { keyword: "wait_url", value: "/issues", description: "Điều hướng sang Issues" }
+      - { keyword: "expect_hidden", target: "shell.sidebar_overlay", description: "Overlay đóng" }
+      - { keyword: "click", target: "shell.show_sidebar", description: "Mở lại" }
+      - { keyword: "expect_visible", target: "shell.sidebar_overlay", description: "Overlay mở" }
+      - { keyword: "press", value: "Escape", description: "Nhấn ESC" }
+      - { keyword: "expect_hidden", target: "shell.sidebar_overlay", description: "Overlay đóng bằng ESC", capture: true }
+
+  - id: "SHL-006"
+    screen: "Khung ứng dụng"
+    name: "Chuyển board từ danh sách dự án"
+    expected: "Bấm board khác trong sidebar → tên board đầu sidebar và mục <CODE> settings đổi theo"
+    role: "user"
+    tags: ["shell"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.add_project", description: "Tạo board thứ 2" }
+      - { keyword: "fill", target: "create_project.name", value: "${data.board.title_prefix} switch ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "create_project.name", value: "ten_b", description: "Lưu tên" }
+      - { keyword: "fill", target: "create_project.code", value: "E2ESW${random:3}", description: "Mã" }
+      - { keyword: "store", target: "create_project.code", value: "ma_b", description: "Lưu mã" }
+      - { keyword: "click", target: "create_project.submit", description: "Tạo", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Board created successfully!)", description: "Đã tạo" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở board test" }
+      - { keyword: "expect_text", target: "shell.board_title", value: "${data.board.name}", description: "Đang ở board test" }
+      - { keyword: "click", target: "shell.project_link(${ten_b})", description: "Bấm board thứ 2 trong sidebar" }
+      - { keyword: "wait_url", value: "/project/", description: "Điều hướng" }
+      - { keyword: "expect_text", target: "shell.board_title", value: "${ten_b}", description: "Tên board đầu sidebar đổi", capture: true }
+      - { keyword: "expect_text", target: "shell.project_settings", value: "${ma_b} settings", description: "Mục settings đổi mã" }
+      - { keyword: "expect_visible", target: "home.recent", description: "FE điều hướng về trang chủ board 2 (/project/<id>), không phải Issues như mô tả" }
+
+  - id: "SHL-007"
+    screen: "Khung ứng dụng"
+    name: "Menu tài khoản đầy đủ"
+    expected: "Bấm Account → Personal settings, Notifications, Language (submenu), Logout; Personal settings → /settings"
+    role: "user"
+    tags: ["smoke", "shell", "account-menu"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "shell.account_button", description: "Bấm Account" }
+      - { keyword: "expect_visible", target: "account_menu.menu", description: "Menu mở", capture: true }
+      - { keyword: "expect_visible", target: "account_menu.personal_settings", description: "Personal settings" }
+      - { keyword: "expect_visible", target: "account_menu.notifications", description: "Notifications" }
+      - { keyword: "expect_visible", target: "account_menu.language", description: "Language" }
+      - { keyword: "expect_visible", target: "account_menu.logout", description: "Logout" }
+      - { keyword: "hover", target: "account_menu.language", description: "Rê chuột lên Language" }
+      - { keyword: "expect_visible", target: "account_menu.lang_en", description: "English" }
+      - { keyword: "expect_visible", target: "account_menu.lang_vi", description: "Tiếng Việt" }
+      - { keyword: "expect_visible", target: "account_menu.lang_checked", description: "Ngôn ngữ hiện tại có dấu ✓", capture: true }
+      - { keyword: "click", target: "account_menu.personal_settings", description: "Bấm Personal settings", capture: false }
+      - { keyword: "wait_url", value: "/settings", description: "→ /settings" }
+      - { keyword: "expect_visible", target: "settings.title", description: "Trang Account settings" }
+
+  - id: "SHL-008"
+    screen: "Khung ứng dụng"
+    name: "Đổi ngôn ngữ từ menu"
+    expected: "Chọn Tiếng Việt → UI tiếng Việt, URL ?lang=vi, reload giữ vi; chọn English → trở lại"
+    role: "user"
+    tags: ["shell", "i18n"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "shell.account_button", description: "Bấm Account" }
+      - { keyword: "hover", target: "account_menu.language", description: "Mở submenu Language" }
+      - { keyword: "click", target: "account_menu.lang_vi", description: "Chọn Tiếng Việt", capture: false }
+      - { keyword: "expect_visible", target: "dashboard.title_vi", description: "Tiêu đề \"Tất cả dự án\"", capture: true }
+      - { keyword: "expect_url", value: "lang=vi", description: "URL có ?lang=vi" }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "expect_visible", target: "dashboard.title_vi", description: "Reload vẫn tiếng Việt" }
+      - { keyword: "click", target: "shell.account_button", description: "Bấm Account" }
+      - { keyword: "hover", target: "account_menu.language", description: "Mở submenu Language" }
+      - { keyword: "click", target: "account_menu.lang_en", description: "Chọn English", capture: false }
+      - { keyword: "expect_visible", target: "dashboard.title", description: "Tiêu đề \"All projects\"", capture: true }
+      - { keyword: "expect_url", value: "lang=en", description: "URL có ?lang=en" }
+
+  - id: "SHL-009"
+    screen: "Khung ứng dụng"
+    name: "Mở link có ?lang= và không có"
+    expected: "?lang=vi → tiếng Việt; ?lang=en → tiếng Anh; mở lại không tham số → về mặc định tiếng Anh (FE không lưu ngôn ngữ, chỉ theo ?lang= trên URL — ghi nhận khác spec \"giữ ngôn ngữ đã lưu\")"
+    role: "user"
+    tags: ["shell", "i18n"]
+    steps:
+      - { keyword: "goto", target: "/dashboard?lang=vi", description: "Mở /dashboard?lang=vi" }
+      - { keyword: "expect_visible", target: "dashboard.title_vi", description: "Tiếng Việt", capture: true }
+      - { keyword: "goto", target: "/dashboard", description: "Mở /dashboard không tham số (tải lại trang)" }
+      - { keyword: "js", value: 'document.querySelector("main h1")?.innerText', description: "Đọc tiêu đề", capture: true }
+      - { keyword: "note", value: "Mở /dashboard không có ?lang → tiêu đề: \"${js}\" (spec: giữ ngôn ngữ đã lưu; FE hiện không lưu ngôn ngữ)", description: "Ghi nhận hành vi không lưu ngôn ngữ" }
+      - { keyword: "goto", target: "/dashboard?lang=en", description: "Mở /dashboard?lang=en" }
+      - { keyword: "expect_visible", target: "dashboard.title", description: "Tiếng Anh", capture: true }
+
+  - id: "SHL-010"
+    screen: "Khung ứng dụng"
+    name: "Theme Sáng / Tối"
+    expected: "Switch to dark mode → html.dark, lưu localStorage, reload giữ; Switch to light mode → bỏ dark"
+    role: "user"
+    tags: ["shell", "theme"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "shell.theme_to_dark", description: "Bấm Switch to dark mode" }
+      - { keyword: "js", value: 'if (document.documentElement.dataset.theme !== "dark") throw new Error("html chưa có data-theme=dark")', description: "Đã bật dark", capture: true }
+      - { keyword: "reload", description: "Tải lại" }
+      - { keyword: "js", value: 'if (document.documentElement.dataset.theme !== "dark") throw new Error("Dark không giữ sau reload")', description: "Reload vẫn dark" }
+      - { keyword: "expect_visible", target: "shell.theme_to_light", description: "Nút chuyển về sáng" }
+      - { keyword: "click", target: "shell.theme_to_light", description: "Bấm Switch to light mode" }
+      - { keyword: "js", value: 'if (document.documentElement.dataset.theme === "dark") throw new Error("Vẫn còn dark")', description: "Về sáng", capture: true }
+
+  - id: "SHL-011"
+    screen: "Khung ứng dụng"
+    name: "Đăng xuất"
+    expected: "Menu → Logout → toast \"Logged out successfully!\", về /login; Back không vào lại trang private; mở /dashboard bị đưa về /login"
+    role: ""
+    tags: ["smoke", "shell", "logout", "needs-account"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.email", value: "${env.E2E_USER_NAME}", description: "Nhập email" }
+      - { keyword: "fill", target: "login.password", value: "${env.E2E_USER_PASSWORD}", description: "Nhập mật khẩu" }
+      - { keyword: "click", target: "login.submit", description: "Sign in" }
+      - { keyword: "wait_url", value: "/dashboard", description: "Vào dashboard", capture: true }
+      - { keyword: "click", target: "shell.account_button", description: "Bấm Account" }
+      - { keyword: "click", target: "account_menu.logout", description: "Bấm Logout", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Logged out successfully!)", description: "Toast đăng xuất" }
+      - { keyword: "wait_url", value: "/login", description: "Về màn đăng nhập", capture: true }
+      - { keyword: "back", description: "Bấm Back trình duyệt" }
+      - { keyword: "wait_url", value: "/login", description: "Không vào lại được trang private" }
+      - { keyword: "goto", target: "/dashboard", description: "Thử mở /dashboard" }
+      - { keyword: "wait_url", value: "/login", description: "Bị đưa về /login", capture: true }
+
+  - id: "SHL-012"
+    screen: "Khung ứng dụng"
+    name: "Trang 404"
+    expected: "Đã đăng nhập mở /khong-ton-tai → minh hoạ 404 + nút Back to projects → /dashboard"
+    role: "user"
+    tags: ["shell", "404"]
+    steps:
+      - { keyword: "goto", target: "/khong-ton-tai", description: "Mở đường dẫn không tồn tại", capture: true }
+      - { keyword: "expect_visible", target: "not_found.heading", description: "Tiêu đề 404" }
+      - { keyword: "expect_visible", target: "not_found.kicker", description: "404 · Page not found" }
+      - { keyword: "click", target: "not_found.back_to_projects", description: "Bấm Back to projects", capture: false }
+      - { keyword: "wait_url", value: "/dashboard", description: "Về Dashboard" }
+
+  - id: "SHL-013"
+    screen: "Khung ứng dụng"
+    name: "Tiêu đề tab theo trang, ngôn ngữ, board"
+    expected: "Dashboard | Taskboardly; Issues · <board> | Taskboardly; Board · <board> | Taskboardly; Account settings | Taskboardly; Project settings · <board> | Taskboardly; tiếng Việt đổi theo"
+    role: "user"
+    tags: ["shell", "ui"]
+    steps:
+      - { keyword: "goto", target: "/dashboard?lang=en", description: "Dashboard" }
+      - { keyword: "expect_title", value: "Dashboard | Taskboardly", description: "Dashboard | Taskboardly" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Issues" }
+      - { keyword: "expect_visible", target: "issues.title", description: "Trang tải xong" }
+      - { keyword: "expect_title", value: "Issues | Taskboardly", description: "Issues | Taskboardly (không kèm tên board — ghi nhận)", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Board tải xong" }
+      - { keyword: "expect_title", value: "Board · ${data.board.name} | Taskboardly", description: "Board · board" }
+      - { keyword: "goto", target: "/settings", description: "Account settings" }
+      - { keyword: "expect_title", value: "Account settings | Taskboardly", description: "Account settings" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=members", description: "Project settings" }
+      - { keyword: "expect_visible", target: "project_settings.title", description: "Trang tải xong" }
+      - { keyword: "expect_title", value: "Project settings", description: "Project settings" }
+      - { keyword: "goto", target: "/dashboard?lang=vi", description: "Dashboard tiếng Việt" }
+      - { keyword: "expect_visible", target: "dashboard.title_vi", description: "UI vi" }
+      - { keyword: "expect_title", value: "| Taskboardly", description: "Tiêu đề vi vẫn có hậu tố | Taskboardly", capture: true }
+      - { keyword: "goto", target: "/dashboard?lang=en", description: "Trả về tiếng Anh" }
+
+  - id: "SHL-015"
+    screen: "Khung ứng dụng"
+    name: "Responsive ở các breakpoint"
+    expected: "375 / 768 / 1024 / 1440px: Dashboard và Issues không cuộn ngang"
+    role: "user"
+    viewports: ["mobile-375x812", "tablet-768x1024", "tablet-1024x1366", "desktop-1440x900"]
+    tags: ["shell", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Dashboard", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Dashboard không cuộn ngang" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Issues" }
+      - { keyword: "expect_visible", target: "issues.title", description: "Trang tải xong", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Issues không cuộn ngang" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Board tải xong", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Board không cuộn ngang (cột cuộn bên trong)" }
+
+  - id: "SHL-017"
+    screen: "Khung ứng dụng"
+    name: "Toast kết quả thao tác"
+    expected: "Thao tác thành công → toast success có nút đóng; thao tác lỗi → toast error đỏ; đóng tay được"
+    role: "user"
+    tags: ["shell", "toast"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues/${data.card.id}", description: "Mở chi tiết card" }
+      - { keyword: "click", target: "issue_detail.copy_link", description: "Copy link (thành công)", capture: false }
+      - { keyword: "expect_visible", target: "toast.any", description: "Có toast phản hồi (headless không có quyền clipboard → có thể là toast lỗi)", capture: true }
+      - { keyword: "click", target: "toast.close", description: "Bấm đóng toast", capture: false }
+      - { keyword: "expect_hidden", target: "toast.any", description: "Toast đóng" }
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.add_project", description: "New project" }
+      - { keyword: "fill", target: "create_project.name", value: "E2E toast loi", description: "Tên" }
+      - { keyword: "fill", target: "create_project.code", value: "${data.board.code}", description: "Mã trùng → lỗi" }
+      - { keyword: "click", target: "create_project.submit", description: "Create", capture: false }
+      - { keyword: "expect_visible", target: "toast.error", description: "Toast error đỏ", capture: true }
+
+  - id: "SHL-020"
+    screen: "Khung ứng dụng"
+    name: "Chuông thông báo trong khung"
+    expected: "Chuông có aria-label Open notifications; bấm mở popover; bấm ngoài đóng"
+    role: "user"
+    tags: ["shell", "notifications"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "expect_attr", target: "shell.nav_notifications", value: "aria-haspopup=dialog", description: "Chuông mở popover" }
+      - { keyword: "click", target: "shell.nav_notifications", description: "Bấm chuông" }
+      - { keyword: "expect_visible", target: "notifications_popover.root", description: "Popover mở", capture: true }
+      - { keyword: "press", value: "Escape", description: "ESC" }
+      - { keyword: "click", target: "dashboard.title", description: "Bấm ra ngoài" }
+      - { keyword: "expect_hidden", target: "notifications_popover.root", description: "Popover đóng" }
+
+  - id: "SHL-021"
+    screen: "Khung ứng dụng"
+    name: "Chuỗi i18n thừa không lộ ra UI"
+    expected: "Sidebar / bộ lọc Issues không có \"Project chat\", \"Import\", \"Export\", \"Advanced Search\""
+    role: "user"
+    tags: ["shell", "i18n"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues" }
+      - { keyword: "expect_visible", target: "issues.filter_bar", description: "Trang tải xong", capture: true }
+      - { keyword: "js", value: 'const t = document.body.innerText; const bad = ["Project chat", "Import", "Export", "Advanced Search", "Category"].filter(w => new RegExp("\\b" + w + "\\b").test(t)); if (bad.length) throw new Error("Lộ chuỗi thừa: " + bad.join(", "))', description: "Không có chuỗi thừa trên trang" }

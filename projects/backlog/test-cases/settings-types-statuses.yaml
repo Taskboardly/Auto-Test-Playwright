@@ -1,0 +1,323 @@
+# =====================================================================
+# TEST CASE BACKLOG — sheet 16_IssueTypes_Statuses (/project/<id>/settings?tab=issueTypes|statuses).
+# Mã case = mã gốc trong Backlog_TestCases.xlsx. Form thêm mở bằng nút Add (URL &…Mode=create); không có nút Sửa.
+# Xoá loại / cột: hộp xác nhận tiêu đề rỗng, nút "Confirm"; xoá cột soft-delete luôn card trong cột (không có rule chặn).
+# Loại/cột do test tạo được dọn ngay trong case.
+# =====================================================================
+
+cases:
+  - id: "TYP-001"
+    screen: "Cài đặt – Loại công việc"
+    name: "Tab Loại công việc hiển thị đủ"
+    expected: "Bảng Issue Type (tên + chấm màu) / Issues; ô tìm; nút Add issue type; nút Delete từng dòng"
+    role: "user"
+    tags: ["smoke", "settings", "issue-types", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types", capture: true }
+      - { keyword: "expect_text", target: "project_settings.nav_active", value: "Issue types", description: "Tab active" }
+      - { keyword: "expect_visible", target: "ps_issue_types.heading", description: "Tiêu đề Issue types" }
+      - { keyword: "expect_visible", target: "ps_issue_types.search", description: "Ô tìm" }
+      - { keyword: "expect_visible", target: "ps_issue_types.add", description: "Nút Add issue type" }
+      - { keyword: "expect_visible", target: "ps_issue_types.header(Issue Type)", description: "Cột Issue Type" }
+      - { keyword: "expect_visible", target: "ps_issue_types.header(Issues)", description: "Cột Issues" }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(Bug)", description: "Có loại Bug" }
+      - { keyword: "expect_visible", target: "ps_issue_types.row_tag(Bug)", description: "Chấm màu" }
+      - { keyword: "expect_visible", target: "ps_issue_types.row_delete(Bug)", description: "Nút Delete" }
+
+  - id: "TYP-002"
+    screen: "Cài đặt – Loại công việc"
+    name: "Thêm loại công việc"
+    expected: "Thêm \"Improvement…\" màu Teal → dòng mới 0 issue; dropdown Issue Type khi tạo card có loại mới"
+    role: "user"
+    tags: ["smoke", "settings", "issue-types"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types" }
+      - { keyword: "click", target: "ps_issue_types.add", description: "Bấm Add issue type", capture: false }
+      - { keyword: "expect_visible", target: "ps_issue_type_form.title", description: "Form New issue type", capture: true }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "Improvement ${random:4}", description: "Nhập tên" }
+      - { keyword: "store", target: "ps_issue_type_form.name", value: "ten_loai", description: "Lưu tên" }
+      - { keyword: "click", target: "ps_issue_type_form.color(Teal)", description: "Chọn màu Teal" }
+      - { keyword: "expect_attr", target: "ps_issue_type_form.color(Teal)", value: "aria-checked=true", description: "Teal được chọn" }
+      - { keyword: "expect_text", target: "ps_issue_type_form.preview_tag", value: "${ten_loai}", description: "Xem trước hiện tên" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Add successfully)", description: "Toast thêm thành công" }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(${ten_loai})", description: "Dòng mới trong bảng", capture: true }
+      - { keyword: "expect_text_exact", target: "ps_issue_types.row_count(${ten_loai})", value: "0", description: "0 issue" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form tạo card" }
+      - { keyword: "click", target: "add_issue.select(Issue Type)", description: "Mở dropdown Issue Type" }
+      - { keyword: "expect_visible", target: "select.option(${ten_loai})", description: "Dropdown có loại mới", capture: true }
+      - { keyword: "press", value: "Escape", description: "Đóng dropdown" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Quay lại dọn" }
+      - { keyword: "click", target: "ps_issue_types.row_delete(${ten_loai})", description: "Xoá loại test", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_hidden", target: "ps_issue_types.row(${ten_loai})", description: "Đã dọn" }
+
+  - id: "TYP-003"
+    screen: "Cài đặt – Loại công việc"
+    name: "Validate tên loại 3–50"
+    expected: "2 / 51 ký tự → \"Column name must be 3–50 characters.\"; trống → bắt buộc; 3 và 50 ký tự → tạo được"
+    role: "user"
+    tags: ["settings", "issue-types", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types" }
+      - { keyword: "click", target: "ps_issue_types.add", description: "Bấm Add issue type", capture: false }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu khi trống", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_issue_type_form.name_error", value: "${data.messages.required}", description: "Lỗi bắt buộc", capture: true }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "${data.len.s2}", description: "2 ký tự" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_issue_type_form.name_error", value: "${data.messages.settings.column_name}", description: "Lỗi 3–50 (2 ký tự)" }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "${data.len.s51}", description: "51 ký tự" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_issue_type_form.name_error", value: "${data.messages.settings.column_name}", description: "Lỗi 3–50 (51 ký tự)", capture: true }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "E${random:2}", description: "3 ký tự" }
+      - { keyword: "store", target: "ps_issue_type_form.name", value: "ten3", description: "Lưu" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(${ten3})", description: "3 ký tự tạo được" }
+      - { keyword: "click", target: "ps_issue_types.row_delete(${ten3})", description: "Dọn", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_hidden", target: "ps_issue_types.row(${ten3})", description: "Đã dọn" }
+
+  - id: "TYP-004"
+    screen: "Cài đặt – Loại công việc"
+    name: "Tên loại trùng trong board"
+    expected: "Thêm \"Bug\" lần nữa → toast \"Issue type name already exists\""
+    role: "user"
+    tags: ["settings", "issue-types", "negative"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types" }
+      - { keyword: "click", target: "ps_issue_types.add", description: "Bấm Add issue type", capture: false }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "Bug", description: "Nhập \"Bug\" (đã có)" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Issue type name already exists)", description: "Toast trùng tên", capture: true }
+
+  - id: "TYP-005"
+    screen: "Cài đặt – Loại công việc"
+    name: "Số lượng issue và tìm kiếm"
+    expected: "Tạo card Bug → số Issues của Bug +1; gõ \"bu\" → bảng còn Bug"
+    role: "user"
+    tags: ["settings", "issue-types"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types" }
+      - { keyword: "js", target: "ps_issue_types.row_count(Bug)", value: 'sessionStorage.setItem("e2e_bug", el.innerText.trim())', description: "Ghi nhớ số Bug" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card Bug" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} dem bug ${random:5}", description: "Tiêu đề" }
+      - { keyword: "click", target: "add_issue.select(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "select.option(Bug)", description: "Chọn Bug", capture: false }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Quay lại Issue types" }
+      - { keyword: "js", target: "ps_issue_types.row_count(Bug)", value: 'const now = Number(el.innerText.trim()); const was = Number(sessionStorage.getItem("e2e_bug")); if (now !== was + 1) throw new Error("Bug = " + now + " (trước " + was + ")")', description: "Bug +1", capture: true }
+      - { keyword: "fill", target: "ps_issue_types.search", value: "bu", description: "Gõ \"bu\"" }
+      - { keyword: "press", target: "ps_issue_types.search", value: "Enter", description: "Enter" }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(Bug)", description: "Còn Bug" }
+      - { keyword: "expect_hidden", target: "ps_issue_types.row(Task)", description: "Task bị lọc", capture: true }
+
+  - id: "TYP-006"
+    screen: "Cài đặt – Loại công việc"
+    name: "Xoá loại không có card"
+    expected: "Xoá → confirm → toast \"Delete successfully\"; biến mất khỏi bảng và dropdown"
+    role: "user"
+    tags: ["settings", "issue-types"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types" }
+      - { keyword: "click", target: "ps_issue_types.add", description: "Thêm loại tạm", capture: false }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "Tam xoa ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_issue_type_form.name", value: "ten_loai", description: "Lưu" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(${ten_loai})", description: "Đã thêm" }
+      - { keyword: "click", target: "ps_issue_types.row_delete(${ten_loai})", description: "Bấm Delete", capture: false }
+      - { keyword: "expect_text", target: "confirm.message", value: "${ten_loai}", description: "Confirm nêu tên loại", capture: true }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Delete successfully)", description: "Toast đã xoá" }
+      - { keyword: "expect_hidden", target: "ps_issue_types.row(${ten_loai})", description: "Biến mất khỏi bảng", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form tạo card" }
+      - { keyword: "click", target: "add_issue.select(Issue Type)", description: "Mở dropdown" }
+      - { keyword: "expect_hidden", target: "select.option(${ten_loai})", description: "Dropdown không còn loại đã xoá" }
+
+  - id: "TYP-007"
+    screen: "Cài đặt – Loại công việc"
+    name: "Xoá loại đang có card"
+    expected: "Không lỗi 500/crash; ghi nhận hành vi: bị chặn HOẶC card mất loại (hiện \"—\")"
+    role: "user"
+    tags: ["settings", "issue-types", "negative"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types" }
+      - { keyword: "click", target: "ps_issue_types.add", description: "Thêm loại tạm", capture: false }
+      - { keyword: "fill", target: "ps_issue_type_form.name", value: "Co card ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_issue_type_form.name", value: "ten_loai", description: "Lưu" }
+      - { keyword: "click", target: "ps_issue_type_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(${ten_loai})", description: "Đã thêm" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Tạo card thuộc loại đó" }
+      - { keyword: "fill", target: "add_issue.title", value: "${data.board.title_prefix} loai bi xoa ${random:5}", description: "Tiêu đề" }
+      - { keyword: "store", target: "add_issue.title", value: "tieu_de", description: "Lưu" }
+      - { keyword: "click", target: "add_issue.select(Issue Type)", description: "Mở Issue Type" }
+      - { keyword: "click", target: "select.option(${ten_loai})", description: "Chọn loại tạm", capture: false }
+      - { keyword: "click", target: "add_issue.create", description: "Tạo", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Card created successfully)", description: "Tạo thành công" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Quay lại Issue types" }
+      - { keyword: "expect_text_exact", target: "ps_issue_types.row_count(${ten_loai})", value: "1", description: "Loại có 1 card" }
+      - { keyword: "click", target: "ps_issue_types.row_delete(${ten_loai})", description: "Xoá loại đang có card", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "wait", value: "1500", description: "Chờ phản hồi" }
+      - { keyword: "expect_visible", target: "ps_issue_types.table", description: "Trang không crash" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Mở card" }
+      - { keyword: "expect_visible", target: "issues.row_by_title(${tieu_de})", description: "Card vẫn còn", capture: true }
+      - { keyword: "store", target: "issues.cell_by_title(${tieu_de}, 1)", value: "loai_sau", description: "Lưu loại hiển thị sau khi xoá" }
+      - { keyword: "note", value: "Hành vi K05: sau khi xoá loại đang có card, cột Issue Type của card hiện \"${loai_sau}\" (so với \"${ten_loai}\")", description: "Ghi nhận hành vi" }
+
+  - id: "TYP-009"
+    screen: "Cài đặt – Loại công việc"
+    name: "MEMBER/GUEST chỉ xem loại công việc"
+    expected: "Không có nút Add / Delete"
+    role: "member"
+    tags: ["settings", "issue-types", "permission"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=issueTypes", description: "Mở tab Issue types (MEMBER)" }
+      - { keyword: "expect_visible", target: "ps_issue_types.row(Bug)", description: "Bảng hiển thị", capture: true }
+      - { keyword: "expect_hidden", target: "ps_issue_types.add", description: "Không có Add issue type" }
+      - { keyword: "expect_count", target: "ps_issue_types.any_delete", value: "0", description: "Không có nút Delete" }
+
+  - id: "TYP-010"
+    screen: "Cài đặt – Trạng thái"
+    name: "Tab Trạng thái hiển thị đủ"
+    expected: "Bảng Status (tên + màu) / Issues; nút Add status; Delete từng dòng; thứ tự khớp Board"
+    role: "user"
+    tags: ["smoke", "settings", "statuses", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses", capture: true }
+      - { keyword: "expect_text", target: "project_settings.nav_active", value: "Statuses", description: "Tab active" }
+      - { keyword: "expect_visible", target: "ps_statuses.heading", description: "Tiêu đề Statuses" }
+      - { keyword: "expect_visible", target: "ps_statuses.add", description: "Nút Add status" }
+      - { keyword: "expect_visible", target: "ps_statuses.header(Status)", description: "Cột Status" }
+      - { keyword: "expect_visible", target: "ps_statuses.header(Issues)", description: "Cột Issues" }
+      - { keyword: "expect_visible", target: "ps_statuses.row(To Do)", description: "To Do" }
+      - { keyword: "expect_visible", target: "ps_statuses.row(In Progress)", description: "In Progress" }
+      - { keyword: "expect_visible", target: "ps_statuses.row(Resolved)", description: "Resolved" }
+      - { keyword: "expect_visible", target: "ps_statuses.row(Closed)", description: "Closed" }
+      - { keyword: "expect_visible", target: "ps_statuses.row_delete(Closed)", description: "Nút Delete" }
+      - { keyword: "js", value: 'const names = [...document.querySelectorAll("main table tbody tr td:first-child")].map(td => td.innerText.trim()); const want = ["To Do", "In Progress", "Resolved", "Closed"]; if (want.some((w, i) => names[i] !== w)) throw new Error("Thứ tự: " + names.join(", "))', description: "Thứ tự khớp Board" }
+
+  - id: "TYP-011"
+    screen: "Cài đặt – Trạng thái"
+    name: "Thêm cột trạng thái"
+    expected: "Thêm \"QA …\" màu Orange → toast \"New column added.\"; Board có cột ở cuối; dropdown Status khi tạo card có QA"
+    role: "user"
+    tags: ["smoke", "settings", "statuses"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses" }
+      - { keyword: "click", target: "ps_statuses.add", description: "Bấm Add status", capture: false }
+      - { keyword: "expect_visible", target: "ps_status_form.title", description: "Form New status", capture: true }
+      - { keyword: "fill", target: "ps_status_form.name", value: "QA ${random:4}", description: "Nhập tên" }
+      - { keyword: "store", target: "ps_status_form.name", value: "ten_cot", description: "Lưu tên" }
+      - { keyword: "click", target: "ps_status_form.color(Orange)", description: "Chọn Orange" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(New column added.)", description: "Toast thêm cột" }
+      - { keyword: "expect_visible", target: "ps_statuses.row(${ten_cot})", description: "Dòng mới", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "expect_visible", target: "board.column(${ten_cot})", description: "Board có cột mới" }
+      - { keyword: "js", value: 'const cols = [...document.querySelectorAll("main section[aria-label]:has(> header)")]; if (!cols[cols.length - 1].getAttribute("aria-label").startsWith("QA ")) throw new Error("Cột mới không ở cuối")', description: "Cột ở cuối" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues", description: "Mở Issues (để sau khi tạo quay lại đây)" }
+      - { keyword: "click", target: "issues.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Mở form tạo card" }
+      - { keyword: "click", target: "add_issue.select(Status)", description: "Mở dropdown Status" }
+      - { keyword: "expect_visible", target: "select.option(${ten_cot})", description: "Dropdown có cột mới", capture: true }
+      - { keyword: "press", value: "Escape", description: "Đóng" }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Dọn" }
+      - { keyword: "click", target: "ps_statuses.row_delete(${ten_cot})", description: "Xoá cột test", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_hidden", target: "ps_statuses.row(${ten_cot})", description: "Đã dọn" }
+
+  - id: "TYP-012"
+    screen: "Cài đặt – Trạng thái"
+    name: "Validate tên cột 2–50 và trùng"
+    expected: "FE: 1 / 51 ký tự → \"Column name must be 3–50 characters.\" (FE đang áp 3–50, spec 2–50 — ghi nhận); trùng \"To Do\" kiểm thủ công"
+    role: "user"
+    tags: ["settings", "statuses", "boundary"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses" }
+      - { keyword: "click", target: "ps_statuses.add", description: "Bấm Add status", capture: false }
+      - { keyword: "fill", target: "ps_status_form.name", value: "${data.len.s1}", description: "1 ký tự" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_status_form.name_error", description: "Lỗi độ dài (1 ký tự)", capture: true }
+      - { keyword: "fill", target: "ps_status_form.name", value: "${data.len.s51}", description: "51 ký tự" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_text_exact", target: "ps_status_form.name_error", value: "${data.messages.settings.column_name}", description: "Lỗi 3–50 (51 ký tự)" }
+      - { keyword: "fill", target: "ps_status_form.name", value: "${data.len.s45}${random:5}", description: "50 ký tự (duy nhất — BUG-10: tên trùng cột đã xoá mềm → BE 500)" }
+      - { keyword: "store", target: "ps_status_form.name", value: "ten_cot50", description: "Lưu tên" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(New column added.)", description: "50 ký tự tạo được" }
+      - { keyword: "click", target: "ps_statuses.row_delete(${ten_cot50})", description: "Dọn cột 50 ký tự", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_hidden", target: "ps_statuses.row(${data.len.s50})", description: "Đã dọn", capture: true }
+
+  - id: "TYP-013"
+    screen: "Cài đặt – Trạng thái"
+    name: "Xoá cột rỗng"
+    expected: "Xoá cột 0 card → cột mất; Board còn 4 cột liền nhau"
+    role: "user"
+    tags: ["settings", "statuses"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses" }
+      - { keyword: "click", target: "ps_statuses.add", description: "Thêm cột tạm", capture: false }
+      - { keyword: "fill", target: "ps_status_form.name", value: "Tam ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_status_form.name", value: "ten_cot", description: "Lưu" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_statuses.row(${ten_cot})", description: "Đã thêm" }
+      - { keyword: "click", target: "ps_statuses.row_delete(${ten_cot})", description: "Xoá cột rỗng", capture: false }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Delete successfully)", description: "Toast đã xoá" }
+      - { keyword: "expect_hidden", target: "ps_statuses.row(${ten_cot})", description: "Cột mất khỏi bảng", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "expect_count", target: "board.columns", value: "4", description: "Board còn 4 cột", capture: true }
+
+  - id: "TYP-014"
+    screen: "Cài đặt – Trạng thái"
+    name: "Xoá cột có card → card soft-delete theo"
+    expected: "Thêm cột, tạo card trong cột, xoá cột → card biến mất khỏi Issues và Board"
+    role: "user"
+    tags: ["settings", "statuses", "e2e"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses" }
+      - { keyword: "click", target: "ps_statuses.add", description: "Thêm cột tạm", capture: false }
+      - { keyword: "fill", target: "ps_status_form.name", value: "Xoa kem card ${random:4}", description: "Tên" }
+      - { keyword: "store", target: "ps_status_form.name", value: "ten_cot", description: "Lưu" }
+      - { keyword: "click", target: "ps_status_form.submit", description: "Lưu", capture: false }
+      - { keyword: "expect_visible", target: "ps_statuses.row(${ten_cot})", description: "Đã thêm" }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "click", target: "board.column_add_icon(${ten_cot})", description: "Thêm card vào cột tạm", capture: false }
+      - { keyword: "fill", target: "add_card.title", value: "${data.board.title_prefix} trong cot xoa ${random:5}", description: "Tiêu đề" }
+      - { keyword: "store", target: "add_card.title", value: "tieu_de", description: "Lưu" }
+      - { keyword: "click", target: "add_card.submit", description: "Add card", capture: false }
+      - { keyword: "expect_visible", target: "board.card_in_column_by_title(${ten_cot}, ${tieu_de})", description: "Card nằm trong cột tạm", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Quay lại Statuses" }
+      - { keyword: "expect_text_exact", target: "ps_statuses.row_count(${ten_cot})", value: "1", description: "Cột có 1 card" }
+      - { keyword: "click", target: "ps_statuses.row_delete(${ten_cot})", description: "Xoá cột có card", capture: false }
+      - { keyword: "expect_visible", target: "confirm.dialog", description: "Hộp xác nhận", capture: true }
+      - { keyword: "click", target: "confirm.ok(Delete)", description: "Xác nhận", capture: false }
+      - { keyword: "expect_hidden", target: "ps_statuses.row(${ten_cot})", description: "Cột đã xoá" }
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?search=${tieu_de}", description: "Tìm card trên Issues" }
+      - { keyword: "expect_visible", target: "issues.empty", description: "Card không còn trên Issues", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ Board" }
+      - { keyword: "expect_hidden", target: "board.card_by_title(${tieu_de})", description: "Card không còn trên Board" }
+
+  - id: "TYP-017"
+    screen: "Cài đặt – Trạng thái"
+    name: "MEMBER/GUEST chỉ xem trạng thái"
+    expected: "Không có nút Add status / Delete"
+    role: "member"
+    tags: ["settings", "statuses", "permission"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/settings?tab=statuses", description: "Mở tab Statuses (MEMBER)" }
+      - { keyword: "expect_visible", target: "ps_statuses.row(To Do)", description: "Bảng hiển thị", capture: true }
+      - { keyword: "expect_hidden", target: "ps_statuses.add", description: "Không có Add status" }
+      - { keyword: "expect_count", target: "ps_statuses.any_delete", value: "0", description: "Không có Delete" }

@@ -1,0 +1,19 @@
+node_modules/
+
+# Kết quả mỗi lần chạy (tự sinh).
+# `/evidence/` neo vào gốc repo: dạng không neo `evidence/` từng nuốt luôn cả mã nguồn core/evidence/.
+/evidence/
+playwright-report*/
+test-results*/
+state/
+exports/
+.generated/
+.runs/
+downloads/
+
+# File env thật của từng dự án — chỉ giữ *.env.example trong git
+projects/*/env/*.env
+!projects/*/env/*.env.example
+
+# Project kiểm chứng tạm (không đưa vào base)
+projects/sample-check/

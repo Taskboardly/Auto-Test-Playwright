@@ -1,0 +1,197 @@
+# Từ điển phần tử — Danh sách công việc, chi tiết (inspector), bình luận, form Thêm công việc.
+# Nguồn: FE/components/issues/*, FE/app/(main)/project/[projectId]/issues/*, add-issue/*.
+# Không có id/data-testid → dùng ARIA + CSS theo cấu trúc. Nhãn <label> không gắn với input (không dùng label=).
+# Select là antd (input[role=combobox] không có tên) → tìm theo nhãn dòng bằng xpath, dropdown ở common.yaml → select.option(...).
+
+# --- Trang /project/<id>/issues ---
+issues:
+  pane: "main section[aria-label='Issues']"
+  title: "main section[aria-label='Issues'] h1:text-is('Issues')"
+  subtitle: "main section[aria-label='Issues'] h1 + div"                                       # "<CODE> · <tên board>"
+  new_issue: "main section[aria-label='Issues'] a:has-text('New issue')"
+  view_switcher: "main [role='group'][aria-label='View']"
+  view_table: "main [role='group'][aria-label='View'] button:has-text('Table')"               # aria-pressed=true khi active
+  view_board: "main [role='group'][aria-label='View'] button:has-text('Board')"
+  view_gantt: "main [role='group'][aria-label='View'] button:has-text('Gantt')"
+  view_active: "main [role='group'][aria-label='View'] button[aria-pressed='true']"
+  filter_bar: "main section[aria-label='Issues'] [role='search']"
+  search: "main section[aria-label='Issues'] [role='search'] input[type='search']"            # "Keyword", placeholder "Search by issue title..."
+  search_clear: "main section[aria-label='Issues'] [role='search'] button[aria-label='Clear search']"
+  pill: { css: "main section[aria-label='Issues'] [role='search'] button[aria-haspopup='menu']:has-text('{0}')" }   # Status | Issue Type | Priority | Assignee | Version | Registered by
+  pill_remove: { css: "main section[aria-label='Issues'] [role='search'] button[aria-label='Remove {0} filter']" }
+  more_filters: "main section[aria-label='Issues'] [role='search'] button:has-text('More filters')"
+  clear_filters: "main section[aria-label='Issues'] [role='search'] button:text-is('Clear filters')"
+  menu: "main section[aria-label='Issues'] [role='search'] [role='menu']"
+  option: { css: "main section[aria-label='Issues'] [role='menu'] [role='menuitemcheckbox']:has-text('{0}')" }     # aria-checked
+  option_checked: "main section[aria-label='Issues'] [role='menu'] [role='menuitemcheckbox'][aria-checked='true']"
+  first_option: "main section[aria-label='Issues'] [role='menu'] [role='menuitemcheckbox'] >> nth=0"
+  menu_search: "main section[aria-label='Issues'] [role='menu'] input"
+  menu_no_match: "main section[aria-label='Issues'] [role='menu'] p"
+  menu_clear_selection: "main section[aria-label='Issues'] [role='menu'] button:text-is('Clear selection')"
+  result_count: "main section[aria-label='Issues'] [role='search'] span:text-matches('^\\\\d+ issues$')"
+  table: "main section[aria-label='Issues'] table"
+  header: { css: "main section[aria-label='Issues'] table th:text-is('{0}')" }
+  headers: "main section[aria-label='Issues'] table th"
+  rows: "main section[aria-label='Issues'] table tbody tr"
+  row_by_code: { xpath: "//main//section[@aria-label='Issues']//table/tbody/tr[td[2][normalize-space()='{0}']]" }
+  row_by_title: { xpath: "//main//section[@aria-label='Issues']//table/tbody/tr[td[3][normalize-space()='{0}']]" }
+  row_contains: { css: "main section[aria-label='Issues'] table tbody tr:has-text('{0}')" }
+  cell: { xpath: "//main//section[@aria-label='Issues']//table/tbody/tr[td[2][normalize-space()='{0}']]/td[{1}]" }   # cột: 1 Loại, 2 Mã, 3 Tiêu đề, 4 Assignee, 5 Trạng thái, 6 Ưu tiên, 7 Milestone, 8 Created, 9 Start, 10 Due, 11 Est, 12 Act, 13 Register by
+  cell_by_title: { xpath: "//main//section[@aria-label='Issues']//table/tbody/tr[td[3][normalize-space()='{0}']]/td[{1}]" }
+  first_row_any: "main table tbody tr >> nth=0"                                                # không phụ thuộc aria-label (dùng khi UI tiếng Việt)
+  first_row_code_any: "main table tbody tr >> nth=0 >> td:nth-child(2)"
+  first_row: "main section[aria-label='Issues'] table tbody tr:first-child"
+  first_row_code: "main section[aria-label='Issues'] table tbody tr:first-child td:nth-child(2)"
+  first_row_title: "main section[aria-label='Issues'] table tbody tr:first-child td:nth-child(3)"
+  key_link: { css: "main section[aria-label='Issues'] table a:text-is('{0}')" }               # → /issues/<id>?view=full
+  selected_row: "main section[aria-label='Issues'] table tbody tr.bg-accent-soft"
+  empty: "main section[aria-label='Issues'] :text-is('No issues found.')"
+  loading: "main section[aria-label='Issues'] table [aria-live='polite']"
+  pagination: "main section[aria-label='Issues'] div.border-t:has(button[aria-haspopup='listbox'])"
+  page_range: "main section[aria-label='Issues'] div.border-t:has(button[aria-haspopup='listbox']) span.font-semibold >> nth=0"   # "1-10"
+  page_total: { xpath: "//main//section[@aria-label='Issues']//span[normalize-space()='of']/following-sibling::span[1]" }
+  page_prev: "main section[aria-label='Issues'] button[aria-label='Previous page']"
+  page_next: "main section[aria-label='Issues'] button[aria-label='Next page']"
+  page_number: { css: "main section[aria-label='Issues'] div.border-t button:text-is('{0}')" }
+  page_current: "main section[aria-label='Issues'] button[aria-current='page']"
+  rows_per_page: "main section[aria-label='Issues'] button[aria-haspopup='listbox']"
+  rows_per_page_option: { xpath: "//main//section[@aria-label='Issues']//button[@aria-haspopup='listbox']/following-sibling::div//button[span[1][normalize-space()='{0}']]" }
+  overdue_cells: "main section[aria-label='Issues'] table tbody td:nth-child(10) .text-danger"
+
+# --- Inspector chi tiết /project/<id>/issues/<cardId> (aside aria-label="Issue detail"; ?view=full = trang đầy đủ) ---
+issue_detail:
+  inspector: "aside[aria-label='Issue detail']"
+  skeleton: "[aria-busy='true']"
+  close: "button[aria-label='Close details']"
+  back: "main button[aria-label='Back to Issues'], main button:has-text('Back to Issues')"   # nút icon có aria-label (view=full / add-issue); trang not-found: nút chữ
+  key: "aside[aria-label='Issue detail'] div.h-14 span.tabular-nums >> nth=0"
+  title: "aside[aria-label='Issue detail'] h1"
+  title_full: "main h1 >> nth=1"
+  editing_label: { css: "aside[aria-label='Issue detail'] :text-is('Editing {0}')" }
+  ai_button: "aside[aria-label='Issue detail'] button[aria-label='Ask AI about this card']"
+  copy_link: "aside[aria-label='Issue detail'] button[aria-label='Copy link']"
+  more_actions: "aside[aria-label='Issue detail'] button[aria-label='More actions']"          # antd Dropdown
+  menu_edit: { role: menuitem, name: "Edit issue" }
+  menu_copy_link: { role: menuitem, name: "Copy link" }
+  menu_delete: { role: menuitem, name: "Delete issue" }
+  priority_badge: { css: "aside[aria-label='Issue detail'] :text-is('{0} priority')" }       # Low | Normal | High
+  status_group: "aside[aria-label='Issue detail'] [role='group'][aria-label='Status']"       # Segmented khi ≤4 cột
+  status_option: { css: "aside[aria-label='Issue detail'] [role='group'][aria-label='Status'] button:text-is('{0}')" }
+  status_active: "aside[aria-label='Issue detail'] [role='group'][aria-label='Status'] button[aria-pressed='true']"
+  status_select: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Status']]//div[contains(concat(' ',normalize-space(@class),' '),' ant-select ')]" }
+  details: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Details']]" }
+  detail_value: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Details']]//span[normalize-space()='{0}']/following-sibling::div[1]" }   # Assignee | Priority | Issue Type | Start Date | Due Date | Version/Milestone | Estimate | Actual | Registered by
+  inline_field: { css: "aside[aria-label='Issue detail'] div[aria-label='{0}']" }
+  inline_select: { css: "aside[aria-label='Issue detail'] div[aria-label='{0}'] .ant-select" }   # Assignee | Priority | Issue Type | Version/Milestone
+  inline_select_value: { css: "aside[aria-label='Issue detail'] div[aria-label='{0}'] .ant-select-content-value" }
+  inline_select_clear: { css: "aside[aria-label='Issue detail'] div[aria-label='{0}'] .ant-select-clear" }
+  inline_date: { css: "aside[aria-label='Issue detail'] div[aria-label='{0}'] .ant-picker input" }   # Start Date | Due Date
+  inline_date_clear: { css: "aside[aria-label='Issue detail'] div[aria-label='{0}'] .ant-picker-clear" }
+  inline_estimate: "aside[aria-label='Issue detail'] input[aria-label='Estimate']"
+  inline_actual: "aside[aria-label='Issue detail'] input[aria-label='Actual']"
+  assign_to_me: "aside[aria-label='Issue detail'] button:has-text('Assign to myself')"
+  overdue_badge: "aside[aria-label='Issue detail'] :text-is('Overdue')"
+  not_set: "aside[aria-label='Issue detail'] :text-is('Not set')"
+  description: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Description']]" }
+  description_body: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Description']]/div[2]" }
+  no_description: "aside[aria-label='Issue detail'] :text-is('No description provided.')"
+  attachments: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Attachments']]" }
+  attachment_link: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Attachments']]//a[contains(normalize-space(),'{0}')]" }
+  attachment_links: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Attachments']]//a" }
+  timestamps: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Timestamps']]" }
+  created_at: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Timestamps']]//span[normalize-space()='Created']/following-sibling::div[1]" }
+  updated_at: { xpath: "//aside[@aria-label='Issue detail']//section[div[normalize-space()='Timestamps']]//span[normalize-space()='Updated']/following-sibling::div[1]" }
+  # chế độ sửa (More actions → Edit issue)
+  edit_title: "aside[aria-label='Issue detail'] textarea[aria-label='Title'], aside[aria-label='Issue detail'] input[aria-label='Title']"
+  edit_description: "aside[aria-label='Issue detail'] textarea[placeholder='Enter description...']"
+  edit_cancel: "aside[aria-label='Issue detail'] button:text-is('Cancel')"
+  edit_save: "aside[aria-label='Issue detail'] button:has-text('Save changes')"
+  edit_select: { xpath: "//aside[@aria-label='Issue detail']//span[normalize-space()='{0}']/following-sibling::div[1]//div[contains(concat(' ',normalize-space(@class),' '),' ant-select ')]" }
+  edit_date: { xpath: "//aside[@aria-label='Issue detail']//span[normalize-space()='{0}']/following-sibling::div[1]//div[contains(@class,'ant-picker')]//input" }
+  edit_estimated_hours: "aside[aria-label='Issue detail'] input[aria-label='Estimated Hours']"
+  edit_actual_hours: "aside[aria-label='Issue detail'] input[aria-label='Actual Hours']"
+  edit_assign_to_me: "aside[aria-label='Issue detail'] button:has-text('Assign to myself')"
+  # hộp xác nhận xoá (modal tuỳ biến)
+  delete_dialog: "[role='dialog'][aria-modal='true']:has(h3:text-is('Delete this issue?'))"
+  delete_confirm: "[role='dialog'][aria-modal='true']:has(h3:text-is('Delete this issue?')) button:has-text('Delete issue')"
+  delete_cancel: "[role='dialog'][aria-modal='true']:has(h3:text-is('Delete this issue?')) button:text-is('Cancel')"
+  not_found: "text=Issue not found."
+  not_found_hint: "text=It may have been deleted, or you no longer have access to it."
+
+# --- Khu Hoạt động / bình luận trong inspector ---
+comments:
+  section: { xpath: "//aside[@aria-label='Issue detail']//section[div[starts-with(normalize-space(),'Activity')]]" }
+  title: "aside[aria-label='Issue detail'] section > div:has-text('Activity')"
+  empty: "aside[aria-label='Issue detail'] :text-is('No comments yet.')"
+  items: "aside[aria-label='Issue detail'] article"
+  first_item: "aside[aria-label='Issue detail'] article >> nth=0"
+  first_system: "aside[aria-label='Issue detail'] article:has-text('updated this issue') >> nth=0"
+  by_text: { css: "aside[aria-label='Issue detail'] article:has-text('{0}')" }
+  system: "aside[aria-label='Issue detail'] article:has-text('updated this issue')"
+  system_by_text: { css: "aside[aria-label='Issue detail'] article:has-text('updated this issue'):has-text('{0}')" }
+  edited_label: "aside[aria-label='Issue detail'] article :text-matches('edited') >> nth=0"
+  edit_button: { css: "aside[aria-label='Issue detail'] article:has-text('{0}') button[aria-label='Edit'], aside[aria-label='Issue detail'] article:has-text('{0}') button:text-is('Edit')" }
+  delete_button: { css: "aside[aria-label='Issue detail'] article:has-text('{0}') button[aria-label='Delete'], aside[aria-label='Issue detail'] article:has-text('{0}') button:text-is('Delete')" }
+  edit_buttons: "aside[aria-label='Issue detail'] article button[aria-label='Edit'], aside[aria-label='Issue detail'] article button:text-is('Edit')"
+  system_action_buttons: "aside[aria-label='Issue detail'] article:has-text('updated this issue') button[aria-label='Edit'], aside[aria-label='Issue detail'] article:has-text('updated this issue') button[aria-label='Delete'], aside[aria-label='Issue detail'] article:has-text('updated this issue') button:text-is('Edit'), aside[aria-label='Issue detail'] article:has-text('updated this issue') button:text-is('Delete')"
+  edit_textarea: "aside[aria-label='Issue detail'] article textarea"
+  edit_save: "aside[aria-label='Issue detail'] article button:text-is('Save')"
+  edit_cancel: "aside[aria-label='Issue detail'] article button:text-is('Cancel')"
+  composer: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card"
+  composer_open: "aside[aria-label='Issue detail'] button:has-text('Write a comment')"
+  textarea: "aside[aria-label='Issue detail'] textarea[placeholder*='Write a comment']"
+  toolbar_button: { css: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card button[aria-label='{0}']" }   # Bold | Italic | Strikethrough | Bulleted list | Numbered list | Table | Quote | Code | Link
+  attach: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card button[aria-label='Attach']"
+  file_input: "aside[aria-label='Issue detail'] input[type='file'] >> nth=0"
+  preview: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card button:text-is('Preview')"
+  preview_back: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card button:text-is('Edit')"
+  preview_body: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card .prose, aside[aria-label='Issue detail'] .flex-none.border-t.bg-card [class*='markdown']"
+  nothing_to_preview: "aside[aria-label='Issue detail'] :text-is('Nothing to preview')"
+  hint: "aside[aria-label='Issue detail'] :text-is('Ctrl+Enter to post')"
+  cancel: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card button:text-is('Cancel')"
+  post: "aside[aria-label='Issue detail'] button[aria-label='Post comment'], aside[aria-label='Issue detail'] button:has-text('Post comment')"
+  chip: { css: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card :text-is('{0}')" }
+  chips: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card button[aria-label='Delete']"
+  upload_error: "aside[aria-label='Issue detail'] .flex-none.border-t.bg-card p.text-danger"
+  readonly_notice: "aside[aria-label='Issue detail'] :text-is('You have read-only access to this board (GUEST) and cannot comment.')"
+  mention_list: "ul[role='listbox']"
+  mention_option: { css: "ul[role='listbox'] li[role='option']:has-text('{0}')" }
+  mention_none: "text=No members found"
+  attachment_in_comment: { css: "aside[aria-label='Issue detail'] article:has-text('{0}') a[href*='attachments'], aside[aria-label='Issue detail'] article:has-text('{0}') a[href*='uploads'] >> nth=0" }
+
+# --- Form Thêm công việc /project/<id>/add-issue ---
+add_issue:
+  pane: "main section[aria-label='New issue']"
+  title_heading: "main h1:text-is('New issue')"
+  back: "main button[aria-label='Back to Issues'], main button:has-text('Back to Issues')"   # nút icon có aria-label (view=full / add-issue); trang not-found: nút chữ
+  preview_toggle: "main div.h-14 button[aria-pressed]"                                        # "Show preview" / "Hide preview"
+  discard: "main button:has-text('Discard'):visible"                                       # có 2 nút (toolbar / cuối form), chỉ 1 hiển thị
+  create: "main section[aria-label='New issue'] button:has-text('Create issue') >> nth=0"
+  title: "main textarea[aria-label='Title'], main input[aria-label='Title']"                 # placeholder "Enter title..."
+  title_error: "main :text-is('Add a title before creating the issue.')"
+  description: "main textarea[placeholder='Enter description...']"
+  description_group: { xpath: "//main//section[div[starts-with(normalize-space(),'Description')]]" }
+  description_preview: { xpath: "//main//section[div[starts-with(normalize-space(),'Description')]]//button[normalize-space()='Preview']" }
+  description_preview_back: { xpath: "//main//section[div[starts-with(normalize-space(),'Description')]]//button[normalize-space()='Edit']" }
+  ai_suggest: "main button:has-text('Suggest description')"
+  toolbar_button: { xpath: "//main//section[div[starts-with(normalize-space(),'Description')]]//button[@aria-label='{0}']" }
+  select: { xpath: "//main//span[normalize-space()='{0}']/following-sibling::div[1]//div[contains(concat(' ',normalize-space(@class),' '),' ant-select ')]" }   # Status | Issue Type | Priority | Assignee | Version/Milestone
+  select_value: { xpath: "//main//span[normalize-space()='{0}']/following-sibling::div[1]//*[contains(@class,'ant-select-content-value')]" }
+  select_placeholder: { xpath: "//main//span[normalize-space()='{0}']/following-sibling::div[1]//*[contains(@class,'ant-select-placeholder')]" }
+  select_combobox: { xpath: "//main//span[normalize-space()='{0}']/following-sibling::div[1]//input[@role='combobox']" }
+  select_clear: { xpath: "//main//span[normalize-space()='{0}']/following-sibling::div[1]//*[contains(@class,'ant-select-clear')]" }
+  start_date: { xpath: "//main//span[normalize-space()='Start Date']/following-sibling::div[1]//div[contains(@class,'ant-picker')]//input" }
+  due_date: { xpath: "//main//span[normalize-space()='Due Date']/following-sibling::div[1]//div[contains(@class,'ant-picker')]//input" }
+  estimated_hours: "main input[aria-label='Estimated Hours']"
+  actual_hours: "main input[aria-label='Actual Hours']"
+  assign_to_me: "main button:has-text('Assign to myself')"
+  status_error: "main :text-is('Choose a status for the issue.')"
+  attachments_group: { xpath: "//main//section[div[normalize-space()='Attachments']]" }
+  attach: { xpath: "//main//section[div[normalize-space()='Attachments']]//button[@aria-label='Attach' or normalize-space()='Attach']" }
+  file_input: "main section[aria-label='New issue'] input[type='file']"
+  attachment_chip: { xpath: "//main//section[div[normalize-space()='Attachments']]//p[normalize-space()='{0}']" }
+  attachment_chips: { xpath: "//main//section[div[normalize-space()='Attachments']]//button[@aria-label='Delete']" }
+  upload_error: "main section[aria-label='New issue'] p.text-danger"
+  preview_hint: "main :text-is('This is how the issue will look once it is created.')"
+  preview_title: "main h2"
+  preview_back: "main button:has-text('Back to editing')"

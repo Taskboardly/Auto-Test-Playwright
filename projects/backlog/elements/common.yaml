@@ -1,0 +1,43 @@
+# Từ điển phần tử DÙNG CHUNG mọi màn — toast (Radix), antd Select / DatePicker, modal tuỳ biến (components/ui/modal.tsx).
+# Quy ước: {0} {1} = tham số truyền từ test case: toast.by_text(Board created successfully!)
+#   - Toast là Radix Toast: mỗi toast là <li data-state="open"> trong vùng aria-label "Notifications (F8)".
+#     KHÔNG dùng text=… cho toast: Radix còn 1 phần tử role=status ẩn lặp lại chữ trong 1 giây → khớp 2 lần.
+#   - antd Select (v6): ô chọn là input[role=combobox] (không có tên), dropdown gắn vào <body>;
+#     option là .ant-select-item-option[title=…]. Keyword `select` (selectOption) KHÔNG dùng được → click ô rồi click option.
+#   - antd DatePicker: gõ YYYY/MM/DD vào input rồi nhấn Enter.
+
+toast:                                            # luôn lấy toast đầu tiên: tối đa 2 toast chồng nhau (API lỗi → 2 toast đỏ) → tránh strict mode
+  any: "[aria-label='Notifications (F8)'] li[data-state='open'] >> nth=0"
+  by_text: { css: "[aria-label='Notifications (F8)'] li[data-state='open']:has-text('{0}') >> nth=0" }
+  error: "[aria-label='Notifications (F8)'] li[data-state='open'].text-danger >> nth=0"
+  error_by_text: { css: "[aria-label='Notifications (F8)'] li[data-state='open'].text-danger:has-text('{0}') >> nth=0" }
+  close: "[aria-label='Notifications (F8)'] li[data-state='open'] button[toast-close] >> nth=0"
+
+select:                                           # antd Select dropdown (gắn vào body)
+  dropdown: ".ant-select-dropdown:not(.ant-select-dropdown-hidden)"
+  option: { css: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option[title='{0}']" }
+  option_contains: { css: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option:has-text('{0}')" }
+  first_option: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option >> nth=0"
+  option_selected: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-selected"
+  empty: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-empty"
+
+picker:                                           # antd DatePicker popup
+  dropdown: ".ant-picker-dropdown:not(.ant-picker-dropdown-hidden)"
+  day: { css: ".ant-picker-dropdown:not(.ant-picker-dropdown-hidden) td[title='{0}'] .ant-picker-cell-inner" }   # {0} = YYYY-MM-DD
+
+modal:                                            # components/ui/modal.tsx: div[role=dialog][aria-modal] đặt tên theo <h3>
+  any: "[role='dialog'][aria-modal='true']"
+  by_title: { css: "[role='dialog'][aria-modal='true']:has(h3:text-is('{0}'))" }
+  title: "[role='dialog'][aria-modal='true'] h3"
+  close: "[role='dialog'][aria-modal='true'] button[aria-label='Close']"
+  button: { css: "[role='dialog'][aria-modal='true'] button:has-text('{0}')" }
+  backdrop: "div.fixed.inset-0.bg-backdrop"                  # nền tối, là anh em đứng trước [role=dialog]
+
+menu:                                             # antd Dropdown (gắn vào body)
+  item: { role: menuitem, name: "{0}" }
+  open: ".ant-dropdown:not(.ant-dropdown-hidden) ul[role='menu']"
+
+page:
+  body: "body"
+  h1: "main h1"
+  subtitle: "main h1 + div"

@@ -1,0 +1,34 @@
+{
+  "name": "e2e-auto-test-base",
+  "version": "1.0.0",
+  "private": true,
+  "description": "E2E auto test base (Playwright + keyword-driven) — nhân bản cho nhiều dự án, tester không cần code",
+  "scripts": {
+    "test": "tsx core/cli/run.ts",
+    "test:pw": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug",
+    "report": "playwright show-report",
+    "report:rebuild": "tsx core/report/rebuild-report-ui.ts",
+    "export": "tsx core/cli/export.ts",
+    "list": "tsx core/cli/list-cases.ts",
+    "typecheck": "tsc --noEmit",
+    "install:browsers": "playwright install chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/adm-zip": "^0.5.7",
+    "@types/node": "^24.10.0",
+    "@types/prompts": "^2.4.9",
+    "adm-zip": "0.6.0",
+    "cross-env": "^7.0.3",
+    "docx": "^9.0.0",
+    "dotenv": "17.4.2",
+    "exceljs": "4.4.0",
+    "pdf-parse": "1.1.4",
+    "prompts": "^2.4.2",
+    "tsx": "^4.0.0",
+    "typescript": "5.9.3",
+    "yaml": "^2.0.0"
+  }
+}

@@ -1,0 +1,45 @@
+// Spec TypeScript mẫu (escape hatch cho dev). Đổi tên thành <tên>.spec.ts để chạy.
+// Dùng core/ như thư viện: fixture base (thanh mô tả video, con trỏ giả, ảnh kết quả cuối, log request)
+// + captureEvidence (ảnh khoanh vùng từng bước) + expectedResult (cột KỲ VỌNG trong report).
+import { expect, test } from '../../../core/fixtures/base.fixture'
+import { attachTextEvidence, captureEvidence } from '../../../core/evidence/evidence'
+import { expectedResult } from '../../../core/report/case-report'
+
+// Tên test BẮT BUỘC dạng "<Mã case> | <Màn hình> — <Tên case>" để report gom theo màn + evidence đúng thư mục.
+test('TC-101 | Đăng nhập — Đăng nhập sai mật khẩu (spec TS)', async ({ page }, testInfo) => {
+  expectedResult(testInfo, 'Hiện thông báo lỗi, vẫn ở trang đăng nhập')
+
+  await page.goto('/login')
+  await captureEvidence(page, testInfo, 'mo-man-dang-nhap', { description: 'Mở màn đăng nhập' })
+
+  const username = page.locator('#username')
+  const password = page.locator('input[name=password]')
+  await username.fill('khong-ton-tai')
+  await password.fill('sai-mat-khau')
+  await captureEvidence(page, testInfo, 'nhap-tai-khoan-sai', {
+    locators: [username, password],
+    description: 'Nhập tài khoản không tồn tại'
+  })
+
+  await page.getByRole('button', { name: 'Đăng nhập' }).click()
+
+  const error = page.getByText('Sai tài khoản')
+  await expect(error).toBeVisible()
+  await expect(page).toHaveURL(/\/login/)
+  await captureEvidence(page, testInfo, 'thong-bao-loi', { locators: [error], description: 'Hiện thông báo lỗi' })
+
+  // Đính kèm dữ liệu đối chiếu (API, nội dung file…) vào evidence + report.
+  await attachTextEvidence(testInfo, 'url-cuoi', page.url())
+})
+
+// Ví dụ dùng session đã đăng nhập của role (project "setup" đã lưu state/<dự án>/<role>.json).
+// Bỏ comment khi dự án có role `user` với đủ biến env.
+// test.describe('Bảng điều khiển (đã đăng nhập)', () => {
+//   test.use({ storageState: `state/${process.env.E2E_PROJECT}/user.json` })
+//   test('TC-102 | Bảng điều khiển — Mở trang', async ({ page }, testInfo) => {
+//     expectedResult(testInfo, 'Vào được bảng điều khiển')
+//     await page.goto('/dashboard')
+//     await expect(page.getByRole('heading', { name: 'Bảng điều khiển' })).toBeVisible()
+//     await captureEvidence(page, testInfo, 'bang-dieu-khien', { description: 'Bảng điều khiển hiển thị' })
+//   })
+// })

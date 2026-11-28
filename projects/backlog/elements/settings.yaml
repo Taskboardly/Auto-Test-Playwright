@@ -1,0 +1,239 @@
+# Từ điển phần tử — Cài đặt tài khoản (/settings) và Cài đặt dự án (/project/<id>/settings).
+# Nguồn: FE/app/(main)/settings/*, FE/app/(main)/project/[projectId]/settings/*, FE/components/shared/{tables,popup,forms}/*.
+# Tab là Segmented tuỳ biến: div[role=group] chứa button[aria-pressed]; ≥1024px cài đặt dự án dùng nav[aria-label='Project settings'].
+# Giá trị ?tab= của cài đặt dự án: members | issueTypes | statuses | versions.
+# Input không gắn label → tìm theo aria-label / name. Lỗi validate = <p class="text-danger"> ngay sau div bọc input.
+
+# --- Cài đặt tài khoản /settings?tab=profile|password|notifications ---
+settings:
+  title: "main h1:text-is('Account settings')"
+  tabs: "main [role='group'][aria-label='Account settings']"
+  tab_profile: "main [role='group'][aria-label='Account settings'] button:text-is('Profile')"
+  tab_password: "main [role='group'][aria-label='Account settings'] button:text-is('Password')"
+  tab_notifications: "main [role='group'][aria-label='Account settings'] button:text-is('Notifications')"
+  tab_active: "main [role='group'][aria-label='Account settings'] button[aria-pressed='true']"
+
+settings_profile:
+  group_title: "main :text-is('Personal information')"
+  avatar_button: "main button[aria-label='Change photo'] >> nth=0"
+  avatar_file: "main input[type='file'][accept='image/jpeg,image/png,image/webp,image/gif']"
+  avatar_img: "main button[aria-label='Change photo'] img"
+  avatar_error: { xpath: "//main//input[@type='file']/parent::div/following-sibling::p" }
+  email_value: { xpath: "//main//span[normalize-space()='Email']/parent::div/following-sibling::span" }      # chữ chỉ đọc, không phải input
+  email_input: "main input[name='email']"                                                                   # KHÔNG tồn tại (email chỉ đọc) → expect_hidden
+  user_code_value: { xpath: "//main//span[normalize-space()='User code']/parent::div/following-sibling::span" }
+  display_name: "main input[name='displayName']"                                                            # aria-label "Display name"
+  display_name_error: { xpath: "//main//input[@name='displayName']/parent::div/following-sibling::p" }
+  phone: "main input[name='phone'], main input[aria-label='Phone number']"
+  joined: "main :text-matches('Joined ')"
+  save: "main button:has-text('Save changes')"
+
+settings_password:
+  title_change: "main :text-is('Change password')"
+  title_set: "main :text-is('Set a password')"
+  current_password: "main input[name='currentPassword']"
+  new_password: "main input[name='newPassword']"
+  confirm_password: "main input[name='confirmPassword']"
+  current_password_error: { xpath: "//main//input[@name='currentPassword']/parent::div/following-sibling::p" }
+  new_password_error: { xpath: "//main//input[@name='newPassword']/parent::div/following-sibling::p" }
+  confirm_password_error: { xpath: "//main//input[@name='confirmPassword']/parent::div/following-sibling::p" }
+  submit: "main form button[type='submit']"                                                                 # "Update password" / "Set password"
+  submit_change: "main button:has-text('Update password')"
+  submit_set: "main button:has-text('Set password')"
+  eye_toggle: "main input[name='newPassword'] ~ * button, main button[aria-label*='password' i]"
+
+settings_notifications:
+  title: "main :text-is('Notification preferences')"
+  description: "main :has-text('Changes are saved automatically.')"
+  col_in_app: "main :text-is('In-app')"
+  col_email: "main section > div span:text-is('Email')"
+  rows: "main [role='switch'][aria-label$='– In-app']"
+  toggle: { css: "main [role='switch'][aria-label='{0} – {1}']" }                                            # {0} = nhãn loại, {1} = In-app | Email (gạch ngang U+2013)
+  toggles: "main [role='switch']"
+  row: { xpath: "//main//span[normalize-space()='{0}']/parent::div" }
+  not_available: "main [aria-label='Not available']"
+  save_error: "main :text-is('Saving failed, previous settings restored.')"
+  retry: "main button:text-is('Retry')"
+
+# --- Cài đặt dự án /project/<id>/settings ---
+project_settings:
+  title: "main h1:text-is('Project settings')"
+  subtitle: "main h1 + div"                                                                                 # "<CODE> · <tên board>"
+  nav: "main nav[aria-label='Project settings']"                                                            # ≥1024px
+  nav_members: "main nav[aria-label='Project settings'] button:has-text('Members')"
+  nav_issue_types: "main nav[aria-label='Project settings'] button:has-text('Issue types')"
+  nav_statuses: "main nav[aria-label='Project settings'] button:has-text('Statuses')"
+  nav_versions: "main nav[aria-label='Project settings'] button:has-text('Versions and milestones')"
+  nav_active: "main nav[aria-label='Project settings'] button[aria-current='page']"
+  seg: "main [role='group'][aria-label='Project settings']"                                                 # <1024px
+  seg_active: "main [role='group'][aria-label='Project settings'] button[aria-pressed='true']"
+  no_board: "main :text-is('Please select a board from the Dashboard to view settings.')"
+
+ps_members:
+  heading: "main h2:text-is('Project members')"
+  hint: "main :text-is('Invite teammates and control their permissions in this project.')"
+  invite: "main button:has-text('Invite member')"                                                           # chỉ ADMIN/PM
+  filter: "main [role='search'][aria-label='Search']"
+  search: "main [role='search'][aria-label='Search'] input[type='search']"                                 # placeholder "Search by name, email or user code"
+  search_clear: "main [role='search'][aria-label='Search'] button[aria-label='Clear search']"
+  role_filter: "main [role='search'][aria-label='Search'] button[aria-haspopup='menu']"
+  role_filter_remove: "main [role='search'][aria-label='Search'] button[aria-label='Remove Role filter']"
+  filter_option: { css: "main [role='menu'] [role='menuitemcheckbox']:has-text('{0}')" }                   # Administrator | Project Manager | Member | Guest
+  clear_filters: "main [role='search'][aria-label='Search'] button:text-is('Clear filters')"
+  table: "main table >> nth=0"
+  header: { css: "main table >> nth=0 >> th:text-is('{0}')" }
+  rows: "main table >> nth=0 >> tbody tr"
+  first_row: "main table >> nth=0 >> tbody tr >> nth=0"
+  row_user_code: { css: "main table >> nth=0 >> tbody tr:has-text('{0}') td:nth-child(2)" }
+  row: { css: "main table >> nth=0 >> tbody tr:has-text('{0}')" }                                          # theo tên / email / mã người dùng
+  row_role: { css: "main table >> nth=0 >> tbody tr:has-text('{0}') td:nth-child(2)" }
+  row_edit_role: { css: "main table >> nth=0 >> tbody tr:has-text('{0}') button[aria-label='Edit role']" }
+  row_remove: { css: "main table >> nth=0 >> tbody tr:has-text('{0}') button[aria-label='Delete Member']" }
+  any_edit_role: "main button[aria-label='Edit role']"
+  any_remove: "main button[aria-label='Delete Member']"
+  empty: "main :text-is('No members found.')"
+  load_error: "main :text-is('Error loading data')"
+
+ps_invite:
+  dialog: "[role='dialog'][aria-modal='true']:has(h3:text-is('Invite member'))"
+  description: "[role='dialog'] :text-is('Send an email invitation and assign the collaborator a board role.')"
+  email: "#invitation-create-form input[name='email']"                                                      # placeholder "member@example.com"
+  email_error: { xpath: "//form[@id='invitation-create-form']//input[@name='email']/parent::div/following-sibling::p" }
+  role: "[role='dialog']:has(#invitation-create-form) .ant-select"
+  role_value: "[role='dialog']:has(#invitation-create-form) .ant-select-content-value"
+  submit: "button[form='invitation-create-form']"                                                           # "Send invitation"
+  cancel: "[role='dialog']:has(#invitation-create-form) button:text-is('Cancel')"
+  close: "[role='dialog']:has(#invitation-create-form) button[aria-label='Close']"
+
+ps_role_edit:
+  dialog: "[role='dialog'][aria-modal='true']:has(h3:text-is('Change member role'))"
+  role: "[role='dialog'][aria-modal='true']:has(h3:text-is('Change member role')) .ant-select"
+  role_value: "[role='dialog'][aria-modal='true']:has(h3:text-is('Change member role')) .ant-select-content-value"
+  save: "[role='dialog'][aria-modal='true']:has(h3:text-is('Change member role')) button:text-is('Save')"
+  cancel: "[role='dialog'][aria-modal='true']:has(h3:text-is('Change member role')) button:text-is('Cancel')"
+
+ps_invitations:
+  heading: "main h3:text-is('Sent invitations')"
+  section: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]" }
+  filter: "main [role='search'][aria-label='Filter invitations']"
+  status_filter: "main [role='search'][aria-label='Filter invitations'] button[aria-haspopup='menu']"
+  status_filter_remove: "main [role='search'][aria-label='Filter invitations'] button[aria-label='Remove Status filter']"
+  filter_option: { css: "main [role='menu'] [role='menuitemcheckbox']:has-text('{0}')" }                   # Pending | Accepted | Declined | Revoked | Expired
+  table: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table" }
+  rows: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr" }
+  row: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr[contains(normalize-space(),'{0}')]" }   # theo email
+  row_first: { xpath: "(//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr[contains(normalize-space(),'{0}')])[1]" }   # dòng mới nhất khớp (bảng sắp xếp mới → cũ; tránh strict mode khi còn lời mời cũ cùng tiền tố)
+  row_role: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr[contains(normalize-space(),'{0}')]/td[2]" }
+  row_status: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr[contains(normalize-space(),'{0}')]/td[3]" }
+  row_resend: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr[contains(normalize-space(),'{0}')]//button[@aria-label='Resend invitation']" }
+  row_revoke: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr[contains(normalize-space(),'{0}')]//button[@aria-label='Revoke invitation']" }
+  status_cells: { xpath: "//main//section[.//h3[normalize-space()='Sent invitations']][not(.//section)]//table/tbody/tr/td[3]" }
+  empty: "main :text-is('No invitations found.')"
+
+confirm:                                                                                                    # StaticMethodConfirm (modal tuỳ biến)
+  dialog: "[role='dialog'][aria-modal='true']"
+  by_title: { css: "[role='dialog'][aria-modal='true']:has(h3:text-is('{0}'))" }                            # Remove member | Revoke invitation | Resend invitation
+  message: "[role='dialog'][aria-modal='true'] div.text-center"
+  ok: { css: "[role='dialog'][aria-modal='true'] button:text-is('{0}')" }                                   # Remove | Revoke | Resend | Confirm
+  cancel: "[role='dialog'][aria-modal='true'] button:text-is('Cancel')"
+  close: "[role='dialog'][aria-modal='true'] button[aria-label='Close']"
+
+ps_statuses:
+  heading: "main h2:text-is('Statuses')"
+  hint: "main :text-is('Configure statuses for your workflow.')"
+  add: "main button:has-text('Add status')"
+  search: "main [role='search'][aria-label='Search'] input[type='search']"
+  table: "main table"
+  header: { css: "main table th:text-is('{0}')" }
+  rows: "main table tbody tr"
+  row: { css: "main table tbody tr:has-text('{0}')" }
+  row_tag: { css: "main table tbody tr:has-text('{0}') span.tag-color" }
+  row_count: { css: "main table tbody tr:has-text('{0}') td:nth-child(2)" }
+  row_delete: { css: "main table tbody tr:has-text('{0}') button[aria-label='Delete']" }
+  any_delete: "main table button[aria-label='Delete']"
+  empty: "main :text-is('No issue types found.')"
+
+ps_status_form:
+  back: "main button:has-text('Back')"
+  title: "main :text-is('New status')"
+  name: "main input[name='name']"                                                                           # placeholder "Enter status name"
+  name_error: { xpath: "//main//input[@name='name']/parent::div/following-sibling::p" }
+  colors: "main [role='radiogroup'][aria-label='Label color']"
+  color: { css: "main [role='radiogroup'][aria-label='Label color'] [role='radio'][aria-label='{0}']" }    # Red | Orange | Pink | Indigo | Blue | Teal | Green | Yellow | Bright red | Black
+  color_selected: "main [role='radiogroup'][aria-label='Label color'] [role='radio'][aria-checked='true']"
+  preview_tag: { xpath: "//main//span[normalize-space()='Preview']/following-sibling::span" }
+  cancel: "main form button:text-is('Cancel')"
+  submit: "main form button:has-text('Add status')"
+
+ps_issue_types:
+  heading: "main h2:text-is('Issue types')"
+  hint: "main :text-is('Configure issue categories and templates for your workflow.')"
+  add: "main button:has-text('Add issue type')"
+  search: "main [role='search'][aria-label='Search'] input[type='search']"
+  table: "main table"
+  header: { css: "main table th:text-is('{0}')" }
+  rows: "main table tbody tr"
+  first_row: "main table tbody tr >> nth=0"
+  row: { css: "main table tbody tr:has-text('{0}')" }
+  row_tag: { css: "main table tbody tr:has-text('{0}') span.tag-color" }
+  row_count: { css: "main table tbody tr:has-text('{0}') td:nth-child(2)" }
+  row_delete: { css: "main table tbody tr:has-text('{0}') button[aria-label='Delete']" }
+  any_delete: "main table button[aria-label='Delete']"
+  any_edit: "main table button[aria-label='Edit']"
+  empty: "main :text-is('No issue types found.')"
+
+ps_issue_type_form:
+  back: "main button:has-text('Back')"
+  title: "main :text-is('New issue type')"
+  name: "main input[name='name']"
+  name_error: { xpath: "//main//input[@name='name']/parent::div/following-sibling::p" }
+  colors: "main [role='radiogroup'][aria-label='Label color']"
+  color: { css: "main [role='radiogroup'][aria-label='Label color'] [role='radio'][aria-label='{0}']" }
+  color_selected: "main [role='radiogroup'][aria-label='Label color'] [role='radio'][aria-checked='true']"
+  preview_tag: { xpath: "//main//span[normalize-space()='Preview']/following-sibling::span" }
+  cancel: "main form button:text-is('Cancel')"
+  submit: "main form button:has-text('Add issue type')"
+
+ps_versions:
+  heading: "main h2:text-is('Versions and milestones')"
+  hint: "main :text-is('Manage versions and milestones for your project.')"
+  add: "main button:has-text('Add version')"
+  search: "main [role='search'][aria-label='Search'] input[type='search']"
+  table: "main table"
+  header: { css: "main table th:text-is('{0}')" }
+  rows: "main table tbody tr"
+  row: { css: "main table tbody tr:has-text('{0}')" }
+  row_start: { css: "main table tbody tr:has-text('{0}') td:nth-child(2)" }
+  row_end: { css: "main table tbody tr:has-text('{0}') td:nth-child(3)" }
+  row_description: { css: "main table tbody tr:has-text('{0}') td:nth-child(4)" }
+  row_edit: { css: "main table tbody tr:has-text('{0}') button[aria-label='Edit']" }
+  row_delete: { css: "main table tbody tr:has-text('{0}') button[aria-label='Delete Version']" }            # xoá NGAY, không confirm
+  any_edit: "main table button[aria-label='Edit']"
+  any_delete: "main table button[aria-label='Delete Version']"
+  first_edit: "main table button[aria-label='Edit'] >> nth=0"
+  first_delete: "main table button[aria-label='Delete Version'] >> nth=0"
+  empty: "main :text-is('No versions found.')"
+
+ps_version_form:
+  back: "main button:has-text('Back')"
+  title_create: "main :text-is('New version')"
+  title_edit: { css: "main :text-is('Edit {0}')" }
+  name: "main input[name='name']"                                                                           # aria-label "Version / Milestone", placeholder "i.e. 1.0-M1"
+  name_error: { xpath: "//main//input[@name='name']/parent::div/following-sibling::p" }
+  start_date: "main input[placeholder='YYYY/MM/DD'] >> nth=0"
+  end_date: "main input[placeholder='YYYY/MM/DD'] >> nth=1"
+  end_date_error: { xpath: "//main//input[@type='hidden' and @name='endDate']/parent::div/following-sibling::p" }
+  start_date_error: { xpath: "//main//input[@type='hidden' and @name='startDate']/parent::div/following-sibling::p" }
+  description: "main textarea[name='description']"
+  description_error: { xpath: "//main//textarea[@name='description']/parent::div/following-sibling::p" }
+  cancel: "main form button:text-is('Cancel')"
+  submit_create: "main form button:has-text('Add version')"
+  submit_edit: "main form button:has-text('Save changes')"
+
+pager:                                                                                                      # phân trang bảng cài đặt; {0} = thứ tự bảng (1 = bảng đầu)
+  box: { xpath: "(//main//table)[{0}]/ancestor::div[contains(@class,'rounded-card')][1]" }
+  prev: { xpath: "(//main//table)[{0}]/ancestor::div[contains(@class,'rounded-card')][1]//button[@aria-label='Previous page']" }
+  next: { xpath: "(//main//table)[{0}]/ancestor::div[contains(@class,'rounded-card')][1]//button[@aria-label='Next page']" }
+  current: { xpath: "(//main//table)[{0}]/ancestor::div[contains(@class,'rounded-card')][1]//button[@aria-current='page']" }
+  range: { xpath: "(//main//table)[{0}]/ancestor::div[contains(@class,'rounded-card')][1]//div[contains(@class,'tabular-nums')]" }
+  size: { xpath: "(//main//table)[{0}]/ancestor::div[contains(@class,'rounded-card')][1]//button[@aria-haspopup='listbox']" }

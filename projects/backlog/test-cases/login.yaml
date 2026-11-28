@@ -1,0 +1,299 @@
+# =====================================================================
+# TEST CASE BACKLOG — sheet 01_Login (màn /login). Mã case = mã gốc trong Backlog_TestCases.xlsx.
+# Cấu trúc + keyword: test-cases/README.md. Phần tử: elements/auth.yaml, elements/main.yaml.
+# Case có skip "cần tài khoản…" : xoá dòng skip khi đã điền E2E_USER_NAME / E2E_USER_PASSWORD
+# (các case này tự đăng nhập từ đầu nên không dùng Role = user).
+# Case không thể tự động (Google, chưa xác minh, rate limit, mất mạng, dark mode…) liệt kê ở README.md.
+# =====================================================================
+
+cases:
+  - id: "LOGIN-001"
+    screen: "Đăng nhập"
+    name: "Hiển thị đầy đủ thành phần màn đăng nhập"
+    expected: "Tiêu đề \"Sign in to Taskboardly\", mô tả, ô Email (placeholder you@company.com), ô Password ẩn ký tự, nút Sign in bật, link Create account, tab \"Login | Taskboardly\", focus ở ô Email"
+    role: ""
+    tags: ["smoke", "login", "ui"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập", capture: true }
+      - { keyword: "expect_visible", target: "login.heading", description: "Tiêu đề \"Sign in to Taskboardly\" hiển thị" }
+      - { keyword: "expect_visible", target: "login.subtitle", description: "Mô tả dưới tiêu đề hiển thị" }
+      - { keyword: "expect_attr", target: "login.email", value: "placeholder=you@company.com", description: "Ô Email có placeholder you@company.com" }
+      - { keyword: "expect_attr", target: "login.password", value: "type=password", description: "Ô Password ẩn ký tự" }
+      - { keyword: "expect_enabled", target: "login.submit", description: "Nút Sign in bấm được" }
+      - { keyword: "expect_visible", target: "login.create_account", description: "Link Create account hiển thị" }
+      - { keyword: "expect_title", value: "Login", description: "Tiêu đề tab chứa \"Login\"" }
+      - { keyword: "js", value: 'if (document.activeElement?.id !== "login-email") throw new Error("Focus không ở ô Email, đang ở: " + (document.activeElement?.id || document.activeElement?.tagName))', description: "Focus nằm ở ô Email" }
+
+  - id: "LOGIN-002"
+    screen: "Đăng nhập"
+    name: "Trang gốc / chuyển hướng về /login khi chưa đăng nhập"
+    expected: "Mở / → chuyển về /login, hiện form đăng nhập"
+    role: ""
+    tags: ["smoke", "login", "guard"]
+    steps:
+      - { keyword: "goto", target: "/", description: "Mở trang gốc" }
+      - { keyword: "wait_url", value: "/login", description: "Chờ chuyển về /login" }
+      - { keyword: "expect_visible", target: "login.heading", description: "Form đăng nhập hiển thị", capture: true }
+
+  - id: "LOGIN-003"
+    screen: "Đăng nhập"
+    name: "Đăng nhập thành công với email + mật khẩu đúng"
+    expected: "Toast \"Logged in successfully! Welcome back!\", chuyển tới /dashboard, tab \"Dashboard\""
+    role: ""
+    tags: ["smoke", "login", "needs-account"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập", capture: true }
+      - { keyword: "fill", target: "login.email", value: "${env.E2E_USER_NAME}", description: "Nhập email tài khoản test" }
+      - { keyword: "fill", target: "login.password", value: "${env.E2E_USER_PASSWORD}", description: "Nhập mật khẩu tài khoản test" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_visible", target: "login.toast_success", description: "Toast đăng nhập thành công" }
+      - { keyword: "wait_url", value: "/dashboard", description: "Chờ chuyển sang dashboard" }
+      - { keyword: "expect_visible", target: "dashboard.title", description: "Tiêu đề \"All projects\" hiển thị", capture: true }
+      - { keyword: "expect_title", value: "Dashboard", description: "Tiêu đề tab chứa \"Dashboard\"" }
+
+  - id: "LOGIN-004"
+    screen: "Đăng nhập"
+    name: "Bỏ trống email và mật khẩu"
+    expected: "Dưới ô Email và ô Password đều hiện \"This field is required.\", vẫn ở /login"
+    role: ""
+    tags: ["smoke", "login", "validation"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập", capture: true }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in khi chưa nhập gì" }
+      - { keyword: "expect_text_exact", target: "login.email_error", value: "${data.messages.required}", description: "Ô Email báo bắt buộc", capture: true }
+      - { keyword: "expect_text_exact", target: "login.password_error", value: "${data.messages.required}", description: "Ô Password báo bắt buộc" }
+      - { keyword: "expect_url", value: "/login", description: "Vẫn ở màn đăng nhập" }
+
+  - id: "LOGIN-005"
+    screen: "Đăng nhập"
+    name: "Email sai định dạng"
+    expected: "Ô Email hiện \"Email is invalid. (example@gmail.com)\" với từng giá trị sai, không gửi đăng nhập"
+    role: ""
+    tags: ["login", "validation"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.password", value: "${data.invalid.password_valid}", description: "Nhập mật khẩu hợp lệ" }
+      - { keyword: "fill", target: "login.email", value: "${data.invalid.email}", description: "Nhập email \"khong-phai-email\"" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_text_exact", target: "login.email_error", value: "${data.messages.email}", description: "Ô Email báo sai định dạng", capture: true }
+      - { keyword: "fill", target: "login.email", value: "${data.invalid.email_no_domain}", description: "Nhập email \"abc@\"" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_text_exact", target: "login.email_error", value: "${data.messages.email}", description: "Vẫn báo sai định dạng" }
+      - { keyword: "fill", target: "login.email", value: "${data.invalid.email_no_local}", description: "Nhập email \"@x.com\"" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_text_exact", target: "login.email_error", value: "${data.messages.email}", description: "Vẫn báo sai định dạng", capture: true }
+      - { keyword: "expect_url", value: "/login", description: "Vẫn ở màn đăng nhập" }
+
+  - id: "LOGIN-006"
+    screen: "Đăng nhập"
+    name: "Mật khẩu không đúng quy tắc (FE chặn trước khi gọi API)"
+    expected: "Ô Password hiện lỗi quy tắc với 7 ký tự / chỉ chữ / chỉ số"
+    role: ""
+    tags: ["login", "validation"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.email", value: "${data.accounts.wrong.email}", description: "Nhập email hợp lệ" }
+      - { keyword: "fill", target: "login.password", value: "${data.invalid.password_short}", description: "Nhập mật khẩu 7 ký tự" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_text_exact", target: "login.password_error", value: "${data.messages.password_rule}", description: "Báo sai quy tắc (7 ký tự)", capture: true }
+      - { keyword: "fill", target: "login.password", value: "${data.invalid.password_letters}", description: "Nhập mật khẩu chỉ có chữ" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_text_exact", target: "login.password_error", value: "${data.messages.password_rule}", description: "Báo sai quy tắc (chỉ chữ)" }
+      - { keyword: "fill", target: "login.password", value: "${data.invalid.password_digits}", description: "Nhập mật khẩu chỉ có số" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_text_exact", target: "login.password_error", value: "${data.messages.password_rule}", description: "Báo sai quy tắc (chỉ số)", capture: true }
+
+  - id: "LOGIN-007"
+    screen: "Đăng nhập"
+    name: "Email không tồn tại"
+    expected: "Toast \"Invalid email or password\", vẫn ở /login"
+    role: ""
+    tags: ["smoke", "login", "negative"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập", capture: true }
+      - { keyword: "fill", target: "login.email", value: "${data.accounts.wrong.email}", description: "Nhập email chưa đăng ký" }
+      - { keyword: "fill", target: "login.password", value: "${data.accounts.wrong.password}", description: "Nhập mật khẩu hợp lệ" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_visible", target: "login.toast_error", description: "Toast lỗi đăng nhập (không tiết lộ email có tồn tại)", capture: true }
+      - { keyword: "expect_url", value: "/login", description: "Vẫn ở màn đăng nhập" }
+
+  - id: "LOGIN-008"
+    screen: "Đăng nhập"
+    name: "Mật khẩu sai"
+    expected: "Toast lỗi giống trường hợp email không tồn tại, vẫn ở /login"
+    role: ""
+    tags: ["login", "negative", "needs-account"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.email", value: "${env.E2E_USER_NAME}", description: "Nhập email tài khoản test" }
+      - { keyword: "fill", target: "login.password", value: "${data.accounts.wrong.password}", description: "Nhập mật khẩu sai" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_visible", target: "login.toast_error", description: "Toast \"Invalid email or password\"", capture: true }
+      - { keyword: "expect_url", value: "/login", description: "Vẫn ở màn đăng nhập" }
+
+  - id: "LOGIN-011"
+    screen: "Đăng nhập"
+    name: "Email có khoảng trắng đầu/cuối"
+    expected: "Hệ thống trim khoảng trắng → đăng nhập thành công (theo spec; FE hiện không trim nên có thể báo email sai định dạng — ghi nhận với dev)"
+    role: ""
+    tags: ["login", "validation", "needs-account", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.email", value: "  ${env.E2E_USER_NAME}  ", description: "Nhập email có khoảng trắng đầu/cuối" }
+      - { keyword: "fill", target: "login.password", value: "${env.E2E_USER_PASSWORD}", description: "Nhập mật khẩu đúng" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "wait_url", value: "/dashboard", description: "Đăng nhập thành công (email đã được trim)", capture: true }
+
+  - id: "LOGIN-013"
+    screen: "Đăng nhập"
+    name: "Nhấn Enter trong ô mật khẩu để gửi form"
+    expected: "Form được submit như bấm nút Sign in (hiện toast kết quả đăng nhập)"
+    role: ""
+    tags: ["login"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.email", value: "${data.accounts.wrong.email}", description: "Nhập email" }
+      - { keyword: "fill", target: "login.password", value: "${data.accounts.wrong.password}", description: "Nhập mật khẩu" }
+      - { keyword: "press", target: "login.password", value: "Enter", description: "Nhấn Enter khi con trỏ ở ô Password" }
+      - { keyword: "expect_visible", target: "login.toast_error", description: "Form đã được gửi (toast phản hồi từ BE)", capture: true }
+
+  - id: "LOGIN-014"
+    screen: "Đăng nhập"
+    name: "Banner ?verifiedEmail= sau khi xác minh"
+    expected: "Hiện notice \"a@example.com is verified. Sign in to continue.\", ô Email điền sẵn, focus ở ô Password"
+    role: ""
+    tags: ["login"]
+    steps:
+      - { keyword: "goto", target: "/login?verifiedEmail=a@example.com", description: "Mở /login?verifiedEmail=a@example.com", capture: true }
+      - { keyword: "expect_text", target: "login.notice", value: "a@example.com is verified. Sign in to continue.", description: "Notice đã xác minh hiển thị" }
+      - { keyword: "expect_value", target: "login.email", value: "a@example.com", description: "Ô Email điền sẵn a@example.com" }
+      - { keyword: "js", value: 'if (document.activeElement?.id !== "login-password") throw new Error("Focus không ở ô Password, đang ở: " + document.activeElement?.id)', description: "Focus nằm ở ô Password" }
+
+  - id: "LOGIN-015"
+    screen: "Đăng nhập"
+    name: "Banner ?registeredEmail= sau khi đăng ký"
+    expected: "Hiện notice \"We sent a verification link to a@example.com. Open it before signing in.\", ô Email điền sẵn"
+    role: ""
+    tags: ["login"]
+    steps:
+      - { keyword: "goto", target: "/login?registeredEmail=a@example.com", description: "Mở /login?registeredEmail=a@example.com", capture: true }
+      - { keyword: "expect_text", target: "login.notice", value: "We sent a verification link to a@example.com. Open it before signing in.", description: "Notice đã gửi link xác minh hiển thị" }
+      - { keyword: "expect_value", target: "login.email", value: "a@example.com", description: "Ô Email điền sẵn a@example.com" }
+
+  - id: "LOGIN-016"
+    screen: "Đăng nhập"
+    name: "Quay về trang trước qua ?redirect= sau khi đăng nhập"
+    expected: "Chưa đăng nhập mở /project/<id>/issues?page=2 → /login?redirect=… → sau đăng nhập về đúng URL kèm query"
+    role: ""
+    tags: ["login", "guard", "needs-account", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/issues?page=2", description: "Mở trang Issues khi chưa đăng nhập" }
+      - { keyword: "wait_url", value: "/login", description: "Bị đưa về màn đăng nhập" }
+      - { keyword: "expect_url", value: "redirect=", description: "URL giữ tham số redirect", capture: true }
+      - { keyword: "fill", target: "login.email", value: "${env.E2E_USER_NAME}", description: "Nhập email tài khoản test" }
+      - { keyword: "fill", target: "login.password", value: "${env.E2E_USER_PASSWORD}", description: "Nhập mật khẩu" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "wait_url", value: "/project/${data.board.id}/issues", description: "Quay lại đúng trang Issues" }
+      - { keyword: "expect_url", value: "page=2", description: "Giữ nguyên query page=2", capture: true }
+
+  - id: "LOGIN-017"
+    screen: "Đăng nhập"
+    name: "Chặn open-redirect qua ?redirect= trỏ ra ngoài"
+    expected: "Đăng nhập với ?redirect=https://evil.com → về /dashboard, không ra domain ngoài"
+    role: ""
+    tags: ["login", "security", "needs-account"]
+    steps:
+      - { keyword: "goto", target: "/login?redirect=https://evil.com", description: "Mở /login?redirect=https://evil.com" }
+      - { keyword: "fill", target: "login.email", value: "${env.E2E_USER_NAME}", description: "Nhập email tài khoản test" }
+      - { keyword: "fill", target: "login.password", value: "${env.E2E_USER_PASSWORD}", description: "Nhập mật khẩu" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "wait_url", value: "/dashboard", description: "Về /dashboard (bỏ qua redirect ngoài)", capture: true }
+      - { keyword: "expect_url", value: "localhost", description: "Vẫn ở domain của ứng dụng" }
+
+  - id: "LOGIN-018"
+    screen: "Đăng nhập"
+    name: "Đã đăng nhập mở /login thì bị chuyển về /dashboard"
+    expected: "Chuyển ngay về /dashboard, không hiện form đăng nhập"
+    role: "user"
+    tags: ["login", "guard"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở /login khi đã đăng nhập" }
+      - { keyword: "wait_url", value: "/dashboard", description: "Chờ chuyển về dashboard" }
+      - { keyword: "expect_visible", target: "dashboard.title", description: "Dashboard hiển thị", capture: true }
+      - { keyword: "expect_hidden", target: "login.heading", description: "Không còn form đăng nhập" }
+
+  - id: "LOGIN-019"
+    screen: "Đăng nhập"
+    name: "Link \"Create account\" giữ tham số redirect"
+    expected: "Từ /login?redirect=/project/1/board bấm Create account → /register?redirect=%2Fproject%2F1%2Fboard; không có redirect thì tới /register"
+    role: ""
+    tags: ["login", "register"]
+    steps:
+      - { keyword: "goto", target: "/login?redirect=/project/1/board", description: "Mở /login có tham số redirect" }
+      - { keyword: "click", target: "login.create_account", description: "Bấm Create account", capture: false }
+      - { keyword: "wait_url", value: "/register", description: "Chờ sang màn đăng ký" }
+      - { keyword: "expect_url", value: "redirect=%2Fproject%2F1%2Fboard", description: "URL đăng ký giữ redirect", capture: true }
+      - { keyword: "goto", target: "/login", description: "Mở /login không có redirect" }
+      - { keyword: "click", target: "login.create_account", description: "Bấm Create account", capture: false }
+      - { keyword: "wait_url", value: "/register", description: "Tới /register" }
+      - { keyword: "expect_visible", target: "register.heading", description: "Màn đăng ký hiển thị" }
+
+  - id: "LOGIN-021"
+    screen: "Đăng nhập"
+    name: "Lỗi inline biến mất khi sửa lại giá trị hợp lệ"
+    expected: "Sau khi sửa email hợp lệ, lỗi dưới ô Email biến mất; lỗi ô Password vẫn còn"
+    role: ""
+    tags: ["login", "validation"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in khi trống để hiện lỗi" }
+      - { keyword: "expect_visible", target: "login.email_error", description: "Ô Email đang báo lỗi", capture: true }
+      - { keyword: "fill", target: "login.email", value: "${data.accounts.wrong.email}", description: "Nhập email hợp lệ" }
+      - { keyword: "expect_hidden", target: "login.email_error", description: "Lỗi ô Email biến mất" }
+      - { keyword: "expect_visible", target: "login.password_error", description: "Lỗi ô Password vẫn còn", capture: true }
+
+  - id: "LOGIN-022"
+    screen: "Đăng nhập"
+    name: "Responsive màn đăng nhập trên mobile"
+    expected: "Không cuộn ngang; ô nhập cao 44px, chữ 16px; nút Sign in hiển thị đủ"
+    role: ""
+    viewports: ["mobile-375x812", "mobile-390x844"]
+    tags: ["login", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập trên mobile", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không bị cuộn ngang" }
+      - { keyword: "expect_css", target: "login.email", value: "height=44px", description: "Ô nhập cao 44px" }
+      - { keyword: "expect_css", target: "login.email", value: "font-size=16px", description: "Chữ ô nhập 16px (iOS không tự zoom)" }
+      - { keyword: "expect_in_viewport", target: "login.submit", description: "Nút Sign in nằm trong khung nhìn" }
+
+  - id: "LOGIN-024"
+    screen: "Đăng nhập"
+    name: "Ngôn ngữ tiếng Anh qua ?lang=en"
+    expected: "?lang=en: \"Sign in to Taskboardly\", \"Sign in\", \"Create account\", tab \"Login | Taskboardly\". (Ghi nhận: ?lang=vi KHÔNG đổi ngôn ngữ trang xác thực — tham số lang chỉ được xử lý trong menu tài khoản sau khi đăng nhập)"
+    role: ""
+    tags: ["login", "i18n"]
+    steps:
+      - { keyword: "goto", target: "/login?lang=en", description: "Mở /login?lang=en", capture: true }
+      - { keyword: "expect_visible", target: "login.heading", description: "Tiêu đề tiếng Anh" }
+      - { keyword: "expect_visible", target: "login.submit", description: "Nút \"Sign in\"" }
+      - { keyword: "expect_visible", target: "login.create_account", description: "Link \"Create account\"" }
+      - { keyword: "expect_title", value: "Login | Taskboardly", description: "Tab \"Login | Taskboardly\"" }
+      - { keyword: "goto", target: "/login?lang=vi", description: "Mở /login?lang=vi (ghi nhận hành vi)" }
+      - { keyword: "js", value: 'document.querySelector("main h1")?.innerText', description: "Đọc tiêu đề đang hiển thị", capture: true }
+      - { keyword: "note", value: "Mở /login?lang=vi → tiêu đề hiển thị: \"${js}\" (spec kỳ vọng \"Đăng nhập Taskboardly\"; FE hiện chỉ đổi ngôn ngữ qua menu tài khoản)", description: "Ghi nhận ?lang=vi trên trang xác thực" }
+
+  - id: "LOGIN-026"
+    screen: "Đăng nhập"
+    name: "Mật khẩu được che và không lưu lộ"
+    expected: "input type=password, autocomplete=current-password; mật khẩu không xuất hiện trên URL"
+    role: ""
+    tags: ["login", "security"]
+    steps:
+      - { keyword: "goto", target: "/login", description: "Mở màn đăng nhập" }
+      - { keyword: "fill", target: "login.password", value: "${data.accounts.wrong.password}", description: "Nhập mật khẩu" }
+      - { keyword: "expect_attr", target: "login.password", value: "type=password", description: "Ô mật khẩu type=password", capture: true }
+      - { keyword: "expect_attr", target: "login.password", value: "autocomplete=current-password", description: "autocomplete=current-password" }
+      - { keyword: "fill", target: "login.email", value: "${data.accounts.wrong.email}", description: "Nhập email" }
+      - { keyword: "click", target: "login.submit", description: "Bấm Sign in" }
+      - { keyword: "expect_visible", target: "login.toast_error", description: "Form đã gửi" }
+      - { keyword: "js", value: 'if (location.href.includes("SaiMatKhau123")) throw new Error("Mật khẩu lộ trên URL: " + location.href)', description: "Mật khẩu không nằm trên URL" }

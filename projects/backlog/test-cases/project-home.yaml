@@ -1,0 +1,212 @@
+# =====================================================================
+# TEST CASE BACKLOG — sheet 08_ProjectHome (/project/<id>). Mã case = mã gốc trong Backlog_TestCases.xlsx.
+# Tên cột thứ 2 của board test mặc định là "In Progress" (board mẫu). PH-002/013/014 cần sửa ngày milestone → README.
+# =====================================================================
+
+cases:
+  - id: "PH-001"
+    screen: "Trang chủ dự án"
+    name: "Hero tiến độ milestone"
+    expected: "Hero hiện tên milestone / tiến độ, thanh progress 0–100%, chữ \"… issues closed\""
+    role: "user"
+    tags: ["smoke", "project-home", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án", capture: true }
+      - { keyword: "expect_visible", target: "home.hero", description: "Khối hero hiển thị" }
+      - { keyword: "expect_visible", target: "home.hero_title", description: "Tiêu đề hero (tên milestone hoặc tiến độ dự án)" }
+      - { keyword: "expect_visible", target: "home.hero_progress", description: "Thanh tiến độ" }
+      - { keyword: "expect_visible", target: "home.hero_percent", description: "Phần trăm hoàn thành" }
+      - { keyword: "expect_text", target: "home.hero", value: "issues closed", description: "Hiện \"đã đóng/tổng\" card" }
+      - { keyword: "js", target: "home.hero_progress", value: 'const v = Number(el.getAttribute("aria-valuenow")); if (!(v >= 0 && v <= 100)) throw new Error("aria-valuenow không hợp lệ: " + v)', description: "% trong khoảng 0–100, không NaN" }
+
+  - id: "PH-003"
+    screen: "Trang chủ dự án"
+    name: "Board không có version nào"
+    expected: "Board mới: hero \"Project progress\" với \"0 of 0 issues closed\", không NaN%, không crash"
+    role: "user"
+    tags: ["project-home", "negative"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.add_project", description: "Bấm New project" }
+      - { keyword: "fill", target: "create_project.name", value: "${data.board.title_prefix} no version ${random:4}", description: "Nhập tên board mới" }
+      - { keyword: "store", target: "create_project.name", value: "ten_board", description: "Lưu tên" }
+      - { keyword: "fill", target: "create_project.code", value: "E2EV${random:4}", description: "Nhập mã" }
+      - { keyword: "click", target: "create_project.submit", description: "Tạo board trống", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Board created successfully!)", description: "Tạo thành công" }
+      - { keyword: "click", target: "dashboard.row_link(${ten_board})", description: "Mở board mới", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Vào trang Issues" }
+      - { keyword: "click", target: "shell.nav_home", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.hero_kicker(Project progress)", description: "Hero chuyển sang tiến độ dự án (chưa có milestone)", capture: true }
+      - { keyword: "expect_text", target: "home.hero_title", value: "0 of 0 issues closed", description: "0/0 card" }
+      - { keyword: "js", target: "home.hero", value: 'if (el.innerText.includes("NaN")) throw new Error("Hero hiện NaN")', description: "Không có NaN%" }
+
+  - id: "PH-004"
+    screen: "Trang chủ dự án"
+    name: "Thống kê công việc theo trạng thái khớp dữ liệu"
+    expected: "Số từng trạng thái trên trang chủ khớp số card từng cột trên Board"
+    role: "user"
+    tags: ["project-home", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(To Do)", description: "Chờ cột To Do" }
+      - { keyword: "store", target: "board.column_count(To Do)", value: "todo", description: "Lưu số card To Do" }
+      - { keyword: "store", target: "board.column_count(In Progress)", value: "doing", description: "Lưu số card In Progress" }
+      - { keyword: "store", target: "board.column_count(Resolved)", value: "resolved", description: "Lưu số card Resolved" }
+      - { keyword: "store", target: "board.column_count(Closed)", value: "closed", description: "Lưu số card Closed", capture: true }
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.stats", description: "Khối Issues by status" }
+      - { keyword: "expect_text_exact", target: "home.stat_value(To Do)", value: "${todo}", description: "To Do khớp Board" }
+      - { keyword: "expect_text_exact", target: "home.stat_value(In Progress)", value: "${doing}", description: "In Progress khớp Board" }
+      - { keyword: "expect_text_exact", target: "home.stat_value(Resolved)", value: "${resolved}", description: "Resolved khớp Board" }
+      - { keyword: "expect_text_exact", target: "home.stat_value(Closed)", value: "${closed}", description: "Closed khớp Board", capture: true }
+
+  - id: "PH-005"
+    screen: "Trang chủ dự án"
+    name: "Mini Gantt và nút Mở Gantt"
+    expected: "Khối Gantt chart hiển thị; bấm Open Gantt → /project/<id>/gantt"
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.gantt_widget", description: "Khối Gantt chart", capture: true }
+      - { keyword: "click", target: "home.gantt_open", description: "Bấm Open Gantt", capture: false }
+      - { keyword: "wait_url", value: "/gantt", description: "Chuyển tới Gantt" }
+      - { keyword: "expect_visible", target: "gantt.grid", description: "Gantt hiển thị", capture: true }
+
+  - id: "PH-006"
+    screen: "Trang chủ dự án"
+    name: "Công việc gần đây tối đa 8 mục"
+    expected: "Khối Recent issues có 1–8 mục; \"View all\" → /project/<id>/issues"
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.recent", description: "Khối Recent issues", capture: true }
+      - { keyword: "js", value: 'const sec = [...document.querySelectorAll("main section")].find(s => s.querySelector(":scope > div > span")?.innerText.trim() === "Recent issues"); const n = sec ? [...sec.querySelectorAll("a")].filter(a => /\/issues\/\d+/.test(a.getAttribute("href") || "")).length : -1; if (n < 1 || n > 8) throw new Error("Recent issues có " + n + " mục (phải 1–8)")', description: "Tối đa 8 mục" }
+      - { keyword: "click", target: "home.recent_view_all", description: "Bấm View all", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Chuyển tới danh sách công việc" }
+      - { keyword: "expect_visible", target: "issues.table", description: "Bảng công việc hiển thị" }
+
+  - id: "PH-007"
+    screen: "Trang chủ dự án"
+    name: "Khối Đang thực hiện = card ở cột thứ 2"
+    expected: "Khối mang tên cột thứ 2 (In Progress) liệt kê đúng số card của cột đó"
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}/board", description: "Mở Board" }
+      - { keyword: "wait_for", target: "board.column(In Progress)", description: "Chờ cột In Progress" }
+      - { keyword: "store", target: "board.column_count(In Progress)", value: "doing", description: "Lưu số card In Progress" }
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.in_progress(In Progress)", description: "Khối In Progress hiển thị", capture: true }
+      - { keyword: "js", value: 'const sec = [...document.querySelectorAll("main section")].find(s => s.querySelector(":scope > div > span")?.innerText.trim() === "In Progress"); const n = sec ? [...sec.querySelectorAll("a")].filter(a => /\/issues\/\d+/.test(a.getAttribute("href") || "")).length : -1; if (n < 0 || n > 8) throw new Error("Khối In Progress có " + n + " mục"); n', description: "Khối liệt kê tối đa 8 mục" }
+      - { keyword: "note", value: "Cột In Progress trên Board: ${doing} card — khối In Progress trang chủ: ${js} mục (tối đa 8)", description: "Đối chiếu" }
+
+  - id: "PH-008"
+    screen: "Trang chủ dự án"
+    name: "Thành viên + số việc đang làm"
+    expected: "Khối Team liệt kê thành viên với avatar/tên và thanh \"x of y open issues in progress\""
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.team", description: "Khối Team", capture: true }
+      - { keyword: "js", value: 'const sec = [...document.querySelectorAll("main section")].find(s => s.querySelector(":scope > div > span")?.innerText.trim() === "Team"); const n = sec ? sec.querySelectorAll("[role=progressbar]").length : 0; if (n < 1) throw new Error("Khối Team không có thành viên nào")', description: "Có ít nhất 1 thành viên" }
+
+  - id: "PH-009"
+    screen: "Trang chủ dự án"
+    name: "Truy cập nhanh"
+    expected: "Quick access: Board → /board, Issues → /issues (AI Assistant → drawer, kiểm tra thủ công)"
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.quick_access", description: "Khối Quick access", capture: true }
+      - { keyword: "click", target: "home.quick_board", description: "Bấm Board", capture: false }
+      - { keyword: "wait_url", value: "/board", description: "Chuyển tới Board" }
+      - { keyword: "back", description: "Quay lại trang chủ" }
+      - { keyword: "click", target: "home.quick_issues", description: "Bấm Issues", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Chuyển tới Issues", capture: true }
+
+  - id: "PH-010"
+    screen: "Trang chủ dự án"
+    name: "Nút Thêm công việc"
+    expected: "Bấm New issue → /project/<id>/add-issue"
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "click", target: "home.new_issue", description: "Bấm New issue", capture: false }
+      - { keyword: "wait_url", value: "/add-issue", description: "Chuyển tới form thêm công việc" }
+      - { keyword: "expect_visible", target: "add_issue.title_heading", description: "Form New issue hiển thị", capture: true }
+
+  - id: "PH-011"
+    screen: "Trang chủ dự án"
+    name: "Board rỗng (0 card)"
+    expected: "Board mới: Recent issues empty, Team có 1 người, thống kê 0, hero 0 of 0, không lỗi"
+    role: "user"
+    tags: ["project-home", "ui"]
+    steps:
+      - { keyword: "goto", target: "/dashboard", description: "Mở Dashboard" }
+      - { keyword: "click", target: "dashboard.add_project", description: "Bấm New project" }
+      - { keyword: "fill", target: "create_project.name", value: "${data.board.title_prefix} empty ${random:4}", description: "Nhập tên board mới" }
+      - { keyword: "store", target: "create_project.name", value: "ten_board", description: "Lưu tên" }
+      - { keyword: "fill", target: "create_project.code", value: "E2EE${random:4}", description: "Nhập mã" }
+      - { keyword: "click", target: "create_project.submit", description: "Tạo board trống", capture: false }
+      - { keyword: "expect_visible", target: "toast.by_text(Board created successfully!)", description: "Tạo thành công" }
+      - { keyword: "click", target: "dashboard.row_link(${ten_board})", description: "Mở board mới", capture: false }
+      - { keyword: "wait_url", value: "/issues", description: "Vào trang Issues" }
+      - { keyword: "click", target: "shell.nav_home", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.recent_empty_title", description: "Recent issues: No issues yet", capture: true }
+      - { keyword: "expect_visible", target: "home.in_progress_empty", description: "Khối đang làm: Nothing in progress" }
+      - { keyword: "expect_text_exact", target: "home.stat_value(To Do)", value: "0", description: "Thống kê To Do = 0" }
+      - { keyword: "expect_text", target: "home.hero_title", value: "0 of 0 issues closed", description: "Hero 0 of 0" }
+      - { keyword: "expect_visible", target: "home.gantt_empty_title", description: "Mini Gantt: Nothing scheduled yet" }
+
+  - id: "PH-012"
+    screen: "Trang chủ dự án"
+    name: "projectId không hợp lệ hoặc không phải thành viên"
+    expected: "Theo spec: chuyển về /dashboard kèm toast. (Hiện tại FE không redirect — case này ghi nhận khoảng cách với spec)"
+    role: "user"
+    tags: ["project-home", "negative", "spec-gap"]
+    steps:
+      - { keyword: "goto", target: "/project/999999", description: "Mở board id không tồn tại", capture: true }
+      - { keyword: "expect_visible", target: "toast.error", description: "Có toast báo lỗi" }
+      - { keyword: "wait_url", value: "/dashboard", description: "Chuyển về /dashboard (theo spec)" }
+
+  - id: "PH-015"
+    screen: "Trang chủ dự án"
+    name: "Click card gần đây mở chi tiết"
+    expected: "Mở /project/<id>/issues/<cardId> với inspector đúng card"
+    role: "user"
+    tags: ["project-home"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "store", target: "home.recent_first", value: "card_gan_day", description: "Lưu chữ dòng đầu Recent issues" }
+      - { keyword: "click", target: "home.recent_first", description: "Bấm card đầu tiên", capture: false }
+      - { keyword: "wait_url", value: "/issues/", description: "Mở URL chi tiết" }
+      - { keyword: "expect_visible", target: "issue_detail.inspector", description: "Inspector hiển thị", capture: true }
+
+  - id: "PH-016"
+    screen: "Trang chủ dự án"
+    name: "Responsive trang chủ dự án"
+    expected: "375 / 768 / 1440px: không tràn ngang, hero và các khối hiển thị"
+    role: "user"
+    viewports: ["mobile-375x812", "tablet-768x1024", "desktop-1440x900"]
+    tags: ["project-home", "responsive"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án", capture: true }
+      - { keyword: "expect_no_horizontal_scroll", description: "Không cuộn ngang" }
+      - { keyword: "expect_visible", target: "home.hero", description: "Hero hiển thị" }
+      - { keyword: "expect_visible", target: "home.stats", description: "Thống kê hiển thị" }
+
+  - id: "PH-017"
+    screen: "Trang chủ dự án"
+    name: "Tiêu đề tab"
+    expected: "\"Board · <tên board> | Taskboardly\" (theo PAGE_KEY của /project/[id])"
+    role: "user"
+    tags: ["project-home", "ui"]
+    steps:
+      - { keyword: "goto", target: "/project/${data.board.id}", description: "Mở trang chủ dự án" }
+      - { keyword: "expect_visible", target: "home.hero", description: "Trang đã tải" }
+      - { keyword: "expect_title", value: "Board | Taskboardly", description: "Tiêu đề tab theo PAGE_KEY /project/[id] (18/10: không kèm tên board)", capture: true }

@@ -1,0 +1,164 @@
+# Từ điển phần tử — Board Kanban, popup Thêm thẻ, Gantt, Trang chủ dự án.
+# Nguồn: FE/components/board/*, FE/components/gantt/*, FE/components/project-home/*, FE/app/(main)/project/[projectId]/*.
+# Kéo-thả dùng @dnd-kit (cần di chuột ≥10px sau mousedown) → keyword `drag` (dragTo) KHÔNG kích hoạt được;
+# case kéo-thả dùng keyword `js` với chuỗi sự kiện mousedown/mousemove/mouseup (xem test-cases/kanban.yaml).
+# Thẻ <article> có role=button do dnd-kit; link mã thẻ, badge ngày, nút assignee nằm trong [data-no-dnd].
+
+# --- Board /project/<id>/board ---
+board:
+  pane: "main section[aria-label='Board']"
+  title: "main h1"
+  skeleton: { role: status, name: "Loading board..." }
+  filter_bar: "main [role='group'][aria-label='Search']"
+  filter_issue_type: "main [role='group'][aria-label='Search'] button[aria-haspopup='menu']:has-text('Issue Type')"
+  filter_assignee: "main [role='group'][aria-label='Search'] button[aria-haspopup='menu']:has-text('Assignee')"
+  filter_remove: { css: "main [role='group'][aria-label='Search'] button[aria-label='Remove {0} filter']" }
+  menu: "main [role='group'][aria-label='Search'] [role='menu']"
+  option: { css: "main [role='group'][aria-label='Search'] [role='menu'] [role='menuitemcheckbox']:has-text('{0}')" }
+  option_checked: "main [role='group'][aria-label='Search'] [role='menu'] [role='menuitemcheckbox'][aria-checked='true']"
+  clear_selection: "main [role='group'][aria-label='Search'] [role='menu'] button:text-is('Clear selection')"
+  assigned_to_me: "main [role='group'][aria-label='Search'] button:has-text('Assigned to me')"            # aria-pressed
+  clear_filters: "main [role='group'][aria-label='Search'] button:text-is('Clear filters')"
+  card_count: "main [role='group'][aria-label='Search'] > span[aria-live='polite']"                       # "N issues" | "x of y issues"
+  columns: "main section[aria-label]:has(> header > div[aria-roledescription='sortable'])"
+  column: { css: "main section[aria-label='{0}']:has(> header)" }
+  column_title: { css: "main section[aria-label='{0}']:has(> header) > header h3" }
+  column_count: { css: "main section[aria-label='{0}']:has(> header) > header h3 + span" }
+  column_add_icon: { css: "main section[aria-label='{0}']:has(> header) > header button[aria-label='Add issue to {0}']" }
+  column_add_footer: { css: "main section[aria-label='{0}']:has(> header) > button[aria-label='Add issue to {0}']" }
+  column_add_any: "main button[aria-label^='Add issue to']"
+  column_empty: { css: "main section[aria-label='{0}']:has(> header) b:text-is('No issues')" }
+  column_cards: { css: "main section[aria-label='{0}']:has(> header) article" }
+  column_first_card_title: { css: "main section[aria-label='{0}']:has(> header) article h4 >> nth=0" }
+  column_card_list: { css: "main section[aria-label='{0}']:has(> header) > div, main section[aria-label='{0}']:has(> header) > ol, main section[aria-label='{0}']:has(> header) > ul" }
+  cards: "main article"
+  card: { css: "main article:has(a:text-is('{0}'))" }                                                      # {0} = mã thẻ
+  card_by_title: { css: "main article:has(h4:text-is('{0}'))" }
+  card_in_column: { css: "main section[aria-label='{0}']:has(> header) article:has(a:text-is('{1}'))" }
+  card_in_column_by_title: { css: "main section[aria-label='{0}']:has(> header) article:has(h4:text-is('{1}'))" }
+  card_assignee_by_title: { css: "main article:has(h4:text-is('{0}')) button[aria-label^='Assign']" }
+  card_assignee_named_by_title: { css: "main article:has(h4:text-is('{0}')) button[aria-label='Assignee: {1}']" }
+  card_unassigned_by_title: { css: "main article:has(h4:text-is('{0}')) button[aria-label='Assign assignee']" }
+  card_due_overdue_by_title: { css: "main article:has(h4:text-is('{0}')) [data-no-dnd] > span[title='Overdue']" }
+  card_due_input_by_title: { css: "main article:has(h4:text-is('{0}')) [data-no-dnd] .ant-picker input" }
+  card_due_picker_by_title: { css: "main article:has(h4:text-is('{0}')) [data-no-dnd] .ant-picker" }
+  card_due_clear_by_title: { css: "main article:has(h4:text-is('{0}')) [data-no-dnd] .ant-picker-clear" }
+  card_due_badge_by_title: { css: "main article:has(h4:text-is('{0}')) [data-no-dnd] > span[title='{1}']" }   # {1} = Due date | Overdue | Set due date
+  card_code_link: { css: "main article a:text-is('{0}')" }                                                 # → /issues/<id>?view=full
+  card_title: { css: "main article:has(a:text-is('{0}')) h4" }                                             # bấm thân thẻ → /issues/<id>
+  card_title_by_title: { css: "main article:has(h4:text-is('{0}')) h4" }
+  card_type: { css: "main article:has(a:text-is('{0}')) > div:first-child > span:first-child" }
+  card_priority: { css: "main article:has(a:text-is('{0}')) [role='img']" }                                # aria-label Low|Normal|High
+  card_due: { css: "main article:has(a:text-is('{0}')) [data-no-dnd] > span[title]" }                      # title "Due date"|"Overdue"|"Set due date"
+  card_due_overdue: { css: "main article:has(a:text-is('{0}')) [data-no-dnd] > span[title='Overdue']" }
+  card_due_input: { css: "main article:has(a:text-is('{0}')) [data-no-dnd] .ant-picker input" }            # antd, opacity 0; gõ YYYY/MM/DD + Enter
+  card_due_clear: { css: "main article:has(a:text-is('{0}')) [data-no-dnd] .ant-picker-clear" }
+  card_comments: { css: "main article:has(a:text-is('{0}')) span[title$=' comments']" }
+  card_assignee: { css: "main article:has(a:text-is('{0}')) button[aria-label^='Assign']" }                 # "Assignee: <tên>" | "Assign assignee"
+  card_assignee_named: { css: "main article:has(a:text-is('{0}')) button[aria-label='Assignee: {1}']" }
+  card_unassigned: { css: "main article:has(a:text-is('{0}')) button[aria-label='Assign assignee']" }
+  assignee_popover: ".ant-popover:not(.ant-popover-hidden)"
+  assignee_search: ".ant-popover:not(.ant-popover-hidden) input[placeholder='Search members...']"
+  assignee_unassign: ".ant-popover:not(.ant-popover-hidden) button:has-text('Unassign')"   # chữ nằm trong span con → không dùng text-is
+  assignee_option: { css: ".ant-popover:not(.ant-popover-hidden) li button:has-text('{0}')" }
+  assignee_first_option: ".ant-popover:not(.ant-popover-hidden) li button >> nth=0"
+  assignee_empty: ".ant-popover:not(.ant-popover-hidden) :text-is('No members found.')"
+  toast_quick_update_failed: "[aria-label='Notifications (F8)'] li[data-state='open']:has-text('Cập nhật thất bại')"   # hooks/use-card-quick-update.ts (chuỗi cứng tiếng Việt)
+
+# --- Popup "Add new Card" từ nút thêm trên cột ---
+add_card:
+  dialog: "[role='dialog'][aria-modal='true']:has(h3:text-is('Add new Card'))"
+  close: "[role='dialog'][aria-modal='true']:has(h3:text-is('Add new Card')) button[aria-label='Close']"
+  title: "[role='dialog'] input[placeholder='Enter card title...']"
+  title_star: "[role='dialog'] label:has-text('Title') > span.text-danger"
+  description: "[role='dialog'] textarea[placeholder='Enter card description...']"
+  status_select: "[role='dialog'] .space-y-1:has(label:text-is('Status')) .ant-select"                    # disabled, điền sẵn cột
+  status_value: "[role='dialog'] .space-y-1:has(label:text-is('Status')) .ant-select-content-value"
+  assignee_select: "[role='dialog'] .space-y-1:has(label:text-is('Assignee')) .ant-select"
+  priority_select: "[role='dialog'] .space-y-1:has(label:text-is('Priority')) .ant-select"
+  issue_type_select: "[role='dialog'] .space-y-1:has(label:text-is('Issue Type')) .ant-select"
+  version_select: "[role='dialog'] .space-y-1:has(label:text-is('Version/Milestone')) .ant-select"
+  start_date: "[role='dialog'] .space-y-1:has(label:text-is('Start Date')) .ant-picker input"
+  due_date: "[role='dialog'] .space-y-1:has(label:text-is('Due Date')) .ant-picker input"
+  estimated_hours: "[role='dialog'] input[placeholder='Enter estimated hours']"
+  actual_hours: "[role='dialog'] input[placeholder='Enter actual hours']"
+  cancel: "[role='dialog'][aria-modal='true']:has(h3:text-is('Add new Card')) button:text-is('Cancel')"
+  submit: "[role='dialog'][aria-modal='true']:has(h3:text-is('Add new Card')) button:has-text('Add card')"   # disabled khi tiêu đề trống
+
+# --- Gantt /project/<id>/gantt ---
+gantt:
+  pane: "main section[aria-label='Gantt']"
+  filter_bar: "main [role='search'][aria-label='Search']"
+  keyword: "main [role='search'][aria-label='Search'] input[type='search']"
+  keyword_clear: "main [role='search'][aria-label='Search'] button[aria-label='Clear search']"
+  pill: { css: "main [role='search'][aria-label='Search'] button[aria-haspopup='menu']:has-text('{0}')" }   # Status | Issue Type | Priority | Assignee | Version | Registered by
+  pill_remove: { css: "main [role='search'][aria-label='Search'] button[aria-label='Remove {0} filter']" }
+  option: { css: "main [role='search'] [role='menu'] [role='menuitemcheckbox']:has-text('{0}')" }
+  more_filters: "main [role='search'][aria-label='Search'] button:has-text('More filters')"
+  clear_filters: "main [role='search'][aria-label='Search'] button:text-is('Clear filters')"
+  summary: "main [role='search'][aria-label='Search'] :text-matches('^\\\\d+ scheduled · \\\\d+ unscheduled$')"
+  truncated: "main :text-matches('^Showing the first \\\\d+ of \\\\d+ issues')"
+  scale_group: "main [role='group'][aria-label='Time scale']"
+  scale_week: "main [role='group'][aria-label='Time scale'] button:text-is('Week')"
+  scale_month: "main [role='group'][aria-label='Time scale'] button:text-is('Month')"
+  scale_quarter: "main [role='group'][aria-label='Time scale'] button:text-is('Quarter')"
+  scale_active: "main [role='group'][aria-label='Time scale'] button[aria-pressed='true']"
+  today: "main button:text-is('Today')"
+  grid: "main [role='grid'][aria-label='Gantt chart']"
+  issue_header: "main [role='grid'] [role='columnheader']:has-text('Issue')"
+  rows: "main [role='grid'] [role='row']:has(> [role='rowheader'] a)"
+  row: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] a:text-is('{0}'))" }
+  row_header: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] a:text-is('{0}')) > [role='rowheader']" }   # bấm → ?issue=<id>
+  row_code_link: { css: "main [role='grid'] [role='rowheader'] a:text-is('{0}')" }
+  row_by_title: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] span:text-is('{0}'))" }
+  row_header_by_title: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] span:text-is('{0}')) > [role='rowheader']" }
+  bar_by_title: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] span:text-is('{0}')) div.tag-color[role='button']" }
+  set_dates_by_title: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] span:text-is('{0}')) button:has-text('Set dates')" }
+  bar: { css: "main [role='grid'] div.tag-color[role='button'][aria-label^='{0} ']" }                      # aria-label "<mã> <tiêu đề> · DD/MM – DD/MM/YYYY"
+  bars: "main [role='grid'] div.tag-color[role='button']"
+  first_bar: "main [role='grid'] div.tag-color[role='button'] >> nth=0"
+  set_dates: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] a:text-is('{0}')) button:has-text('Set dates')" }
+  set_dates_any: "main [role='grid'] button:has-text('Set dates')"
+  group: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] > span:first-child:text-is('{0}'))" }   # tên version | "No version" | "Unscheduled"
+  group_count: { css: "main [role='grid'] [role='row']:has(> [role='rowheader'] > span:first-child:text-is('{0}')) > [role='rowheader'] > span:nth-child(2)" }
+  selected_row: "main [role='grid'] [role='row'][aria-selected='true']"
+  empty_title: "main :text-is('No issues to show')"
+  empty_description: "main :text-is('Adjust the filters or add an issue with a start and due date.')"
+  inspector: "aside[aria-label='Issue detail']"
+  inspector_close: "aside[aria-label='Issue detail'] button[aria-label='Close details']"
+
+# --- Trang chủ dự án /project/<id> ---
+home:
+  title: "main h1"
+  subtitle: "main h1 + div"
+  new_issue: "main a:has-text('New issue')"
+  hero: "main section:has(> div > [role='progressbar'][aria-label='Progress'])"
+  hero_kicker: { css: "main section[aria-label='{0}']" }                                                 # "Current milestone" | "Next milestone" | "Project progress"
+  hero_title: "main section:has(> div > [role='progressbar'][aria-label='Progress']) h2"
+  hero_description: "main section:has(> div > [role='progressbar'][aria-label='Progress']) h2 + p"
+  hero_progress: "main [role='progressbar'][aria-label='Progress']"                                       # aria-valuenow = %
+  hero_percent: "main section:has(> div > [role='progressbar'][aria-label='Progress']) :text-matches('^\\\\d+%$')"   # span "29%" (chữ complete ở span riêng)
+  stats: "main section[aria-label='Issues by status']"
+  stat_tile: { css: "main section[aria-label='Issues by status'] div:has(> div > span[title='{0}'])" }
+  stat_value: { css: "main section[aria-label='Issues by status'] div:has(> div > span[title='{0}']) > div:first-child" }
+  gantt_widget: "main section[aria-label='Gantt chart']"
+  gantt_open: "main section[aria-label='Gantt chart'] a:has-text('Open Gantt')"
+  gantt_bars: "main section[aria-label='Gantt chart'] div.tag-color[role='button']"
+  gantt_empty_title: "main section[aria-label='Gantt chart'] :text-is('Nothing scheduled yet')"
+  recent: "main section:has(> div > span:text-is('Recent issues'))"
+  recent_view_all: "main section:has(> div > span:text-is('Recent issues')) a:has-text('View all')"
+  recent_rows: "main section:has(> div > span:text-is('Recent issues')) a[href*='/issues/']"
+  recent_first: "main section:has(> div > span:text-is('Recent issues')) a[href*='/issues/'] >> nth=0"
+  recent_row: { css: "main section:has(> div > span:text-is('Recent issues')) a:has(> span:text-is('{0}'))" }
+  recent_empty_title: "main section:has(> div > span:text-is('Recent issues')) :text-is('No issues yet')"
+  in_progress: { css: "main section:has(> div > span:text-is('{0}'))" }                                   # {0} = tên cột thứ 2 (In Progress)
+  in_progress_rows: { css: "main section:has(> div > span:text-is('{0}')) a[href*='/issues/']" }
+  in_progress_empty: "main :text-is('Nothing in progress')"
+  team: "main section:has(> div > span:text-is('Team'))"
+  team_member: { css: "main section:has(> div > span:text-is('Team')) div:has(> div > div:text-is('{0}'))" }
+  team_members: "main section:has(> div > span:text-is('Team')) [role='progressbar']"
+  team_empty: "main section:has(> div > span:text-is('Team')) :text-is('No members yet')"
+  quick_access: "main section:has(> div > span:text-is('Quick access'))"
+  quick_board: "main section:has(> div > span:text-is('Quick access')) a:has-text('Board')"
+  quick_issues: "main section:has(> div > span:text-is('Quick access')) a:has-text('Issues')"
+  quick_ai: "main section:has(> div > span:text-is('Quick access')) button:has-text('AI Assistant')"
